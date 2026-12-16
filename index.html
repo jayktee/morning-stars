@@ -51,6 +51,44 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 .kidpick { margin-top: 3vmin; }
 .kidpick button { margin: 0 1vmin; padding: 1.6vmin 4vmin; border: none; border-radius: 6vmin; background: rgba(255,255,255,.7); font-size: 4.6vmin; }
 .kidpick button.on { background: #fff; box-shadow: 0 0 0 .8vmin #ffc83d; }
+.kidtabs { flex: 1; display: flex; align-items: center; overflow: hidden; padding: 1vmin; }
+.kidtab { flex: none; margin-right: 1.8vmin; padding: 1.2vmin 3vmin; border: none; border-radius: 5vmin; background: rgba(255,255,255,.5); font-size: 4.6vmin; font-weight: 800; }
+.kidtab.on { background: #fff; box-shadow: 0 0 0 .7vmin #ffc83d; }
+.kidtab .prog { margin-left: 1.4vmin; font-size: 3.6vmin; color: #5b6380; }
+
+/* morning check-in (grown-ups) */
+.ciwrap { min-height: 100%; display: flex; align-items: center; justify-content: center; }
+.ciwait { text-align: center; }
+.ciwait h2 { margin: 2vmin 0 1vmin; font-size: 8.5vmin; font-weight: 800; }
+.ciwait p { margin: 0 0 5vmin; font-size: 4.6vmin; color: #4b5070; }
+.ciwait .sun { margin: 0 auto; }
+.cicard { width: 100%; max-width: 680px; padding: 24px; border-radius: 20px; background: rgba(255,255,255,.94); box-shadow: 0 2px 10px rgba(0,0,0,.08); font-size: 18px; }
+.cicard h2 { margin: 0 0 6px; font-size: 30px; font-weight: 800; }
+.cicard .note { margin: 0 0 16px; color: #6b7280; font-size: 16px; font-weight: 500; }
+.cirow { display: flex; align-items: center; padding: 14px 0; border-top: 1px solid #eef0f5; }
+.ciname { flex: 1; min-width: 0; font-size: 24px; font-weight: 800; }
+.ciusual { font-size: 14px; font-weight: 500; color: #6b7280; }
+.cibtn { flex: none; width: 64px; height: 52px; border: none; border-radius: 12px; background: #eef1f8; font-size: 20px; font-weight: 700; }
+.citime { flex: none; width: 190px; height: 52px; margin: 0 10px; padding: 0 10px; border: 1px solid #d5d9e3; border-radius: 12px; background: #fff; font: inherit; font-size: 24px; text-align: center; }
+.cikeep { display: flex; align-items: center; padding: 14px 0; border-top: 1px solid #eef0f5; font-size: 17px; font-weight: 500; }
+.cikeep input { width: 24px; height: 24px; margin: 0 10px 0 0; }
+.cigo { margin-top: 12px; text-align: center; }
+.cigo .bigbtn { padding: 16px 44px; font-size: 30px; }
+
+/* passcode pad */
+#pin { position: fixed; z-index: 80; top: 0; left: 0; right: 0; bottom: 0; display: none; align-items: center; justify-content: center; background: rgba(43,45,66,.55); }
+#pin.show { display: flex; }
+.pinbox { width: 340px; padding: 24px; border-radius: 24px; background: #fff; text-align: center; }
+.pinbox.shake { animation: shake .4s; }
+@keyframes shake { 20%, 60% { transform: translateX(-10px); } 40%, 80% { transform: translateX(10px); } }
+.pintitle { font-size: 24px; font-weight: 800; }
+.pinsub { min-height: 22px; margin: 6px 0 14px; color: #6b7280; font-size: 16px; font-weight: 500; }
+.pindots span { display: inline-block; width: 18px; height: 18px; margin: 0 8px; border: 2px solid #2b2d42; border-radius: 50%; }
+.pindots span.on { background: #2b2d42; }
+.pinkeys { display: grid; grid-template-columns: repeat(3, 1fr); grid-gap: 10px; margin-top: 20px; }
+.pinkeys button { height: 62px; border: none; border-radius: 14px; background: #eef1f8; font-size: 26px; font-weight: 700; }
+.pinkeys button.txt { background: transparent; font-size: 16px; }
+.pinforgot { margin-top: 14px; padding: 6px; border: none; background: transparent; color: #8a90a8; font-size: 14px; font-weight: 500; }
 
 /* gold bar */
 .goldbar { position: relative; flex: none; display: flex; align-items: center; height: 10vmin; margin-bottom: 2.6vmin; overflow: hidden;
@@ -182,6 +220,7 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 <section id="main" class="screen">
   <div class="top">
     <h1 id="title"></h1>
+    <div class="kidtabs" id="kidtabs"></div>
     <button class="iconbtn" id="switchBtn" aria-label="Switch child">👋</button>
     <div class="clock" id="clock"></div>
     <button class="iconbtn" id="bookBtn2" aria-label="Sticker book">📒</button>
@@ -205,6 +244,14 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 </section>
 
 <section id="settings" class="screen scroll"><div class="setwrap" id="setBody"></div></section>
+
+<section id="checkin" class="screen scroll"><div class="ciwrap" id="ciBody"></div></section>
+
+<div id="pin"><div class="pinbox" id="pinBox">
+  <div class="pintitle" id="pinTitle"></div><div class="pinsub" id="pinSub"></div><div class="pindots" id="pinDots"></div>
+  <div class="pinkeys" id="pinKeys"></div>
+  <button class="pinforgot" id="pinForgot">Forgot the passcode?</button>
+</div></div>
 
 <div id="party"><div class="pinner" id="pinner"></div></div>
 <canvas id="confetti"></canvas>
@@ -365,7 +412,18 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
     return all[key] || null;
   }
   function atTime(t, hhmm) { var p = (hhmm || '08:25').split(':'), d = new Date(t); d.setHours(+p[0], +p[1], 0, 0); return d.getTime(); }
-  function goldDeadline(day) { var k = kid(); return Math.min(day.start + k.total * MIN, atTime(day.start, k.leave)); }
+  function checkedIn() { return !!(state.checkin && state.checkin.date === dateKey(now())); }
+  function todaysLeave(k) {
+    var ci = state.checkin;
+    if (checkedIn() && ci.leave && ci.leave[k.id]) return ci.leave[k.id];
+    return k.leave;
+  }
+  function dayLeave(day) { return day.leave || kid().leave; }
+  function addMin(hhmm, d) {
+    var p = hhmm.split(':'), t = Math.max(0, Math.min(1439, (+p[0]) * 60 + (+p[1]) + d));
+    return pad(Math.floor(t / 60)) + ':' + pad(t % 60);
+  }
+  function goldDeadline(day) { var k = kid(); return Math.min(day.start + k.total * MIN, atTime(day.start, dayLeave(day))); }
   function lastAt(day) { var t = day.start; for (var id in day.done) if (day.done[id].at > t) t = day.done[id].at; return t; }
   function nextStep(day) { var s = kid().steps; for (var i = 0; i < s.length; i++) if (!day.done[s[i].id]) return s[i]; return null; }
   function stickersOf(day) {
@@ -547,11 +605,12 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
   var screen = '';
   function show(name) {
     screen = name;
-    ['start', 'main', 'book', 'settings'].forEach(function (n) {
-      $(n).className = 'screen' + (n === 'settings' ? ' scroll' : '') + (n === name ? ' active' : '');
+    ['start', 'main', 'book', 'settings', 'checkin'].forEach(function (n) {
+      $(n).className = 'screen' + (n === 'settings' || n === 'checkin' ? ' scroll' : '') + (n === name ? ' active' : '');
     });
   }
   function home(picker) {
+    if (!checkedIn()) { show('checkin'); renderCheckinWait(); return; }
     var day = today(false);
     if (!picker && day && day.start) { show('main'); renderMain(); }
     else { show('start'); renderStart(); }
@@ -565,25 +624,35 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
       }).join('') + '</div>';
     }
     html += '<h2>Good morning' + (k.name ? ', ' + esc(k.name) : '') + '!</h2>' +
-      '<p>Get ready by ' + fmtHHMM(k.leave) + ' for a gold sticker</p>' +
+      '<p>Get ready by ' + fmtHHMM(todaysLeave(k)) + ' for a gold sticker</p>' +
       '<button class="bigbtn" id="startBtn">' + (day && day.start ? 'Back to my list' : 'Start my morning') + '</button>';
     $('startBody').innerHTML = html;
   }
   $('startBody').addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('button') : e.target;
     if (!b) return;
-    if (b.getAttribute('data-kid')) { state.active = b.getAttribute('data-kid'); save(); renderStart(); return; }
+    if (b.getAttribute('data-kid')) { switchKid(b.getAttribute('data-kid')); return; }
     if (b.id === 'startBtn') {
       var day = today(false);
       if (day && day.start) { show('main'); renderMain(); } else startMorning();
     }
   });
 
+  function switchKid(id) {
+    state.active = id; save();
+    var d = today(false);
+    if (d && d.start) { show('main'); renderMain(); } else { show('start'); renderStart(); }
+  }
+  $('kidtabs').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('button') : null;
+    if (b && b.getAttribute('data-kid')) switchKid(b.getAttribute('data-kid'));
+  });
+
   function startMorning() {
     var k = kid();
     if (!k.steps.length) { toast('Add some steps in settings first'); return; }
     var day = today(true);
-    day.start = now(); day.done = {}; day.finished = null; day.gold = false;
+    day.start = now(); day.done = {}; day.finished = null; day.gold = false; day.leave = todaysLeave(k);
     save();
     show('main'); renderMain();
     playNotes([[523.25, 0, .15], [659.25, .12, .15], [783.99, .24, .3]], 'triangle', .2);
@@ -594,7 +663,19 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
     var k = kid(), day = today(false);
     if (!day || !day.start) { home(); return; }
     $('title').textContent = k.name ? k.name + '\u2019s morning' : 'My morning';
-    $('switchBtn').style.display = state.kids.length > 1 ? '' : 'none';
+    var multi = state.kids.length > 1, todayKey = dateKey(now());
+    $('switchBtn').style.display = 'none';
+    $('title').style.display = multi ? 'none' : '';
+    $('kidtabs').style.display = multi ? '' : 'none';
+    if (multi) {
+      $('kidtabs').innerHTML = state.kids.map(function (c) {
+        var d = daysOf(c)[todayKey], prog;
+        if (!d || !d.start) prog = '\u2013';
+        else if (d.finished) prog = d.gold ? '\uD83C\uDFC5' : '\u2705';
+        else prog = Object.keys(d.done).length + '/' + c.steps.length;
+        return '<button class="kidtab' + (c.id === k.id ? ' on' : '') + '" data-kid="' + c.id + '">' + esc(kidLabel(c)) + '<span class="prog">' + prog + '</span></button>';
+      }).join('');
+    }
     var n = k.steps.length, wide = window.innerWidth >= window.innerHeight;
     var cols = wide ? (n <= 4 ? 2 : n <= 6 ? 3 : 4) : (n <= 6 ? 2 : 3);
     var rows = Math.max(1, Math.ceil(n / cols));
@@ -609,7 +690,10 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
       b.innerHTML = '<div class="art">' + (ART[s.art] || ART.star) + '</div><div class="label">' + esc(stepLabel(s)) + '</div>' +
         (d ? '<div class="check">\u2714\uFE0E</div>' + (d.sticker ? '<div class="sticker">' + d.sticker + '</div>' : '')
            : '<div class="chip" data-step="' + s.id + '">' + s.minutes + ' min</div>');
-      onHold(b, 1500, function () { if (day.done[s.id]) undoStep(s); else completeStep(s, b); }, function () { completeStep(s, b); });
+      onHold(b, 1500, function () {
+        if (day.done[s.id]) askPin(function () { undoStep(s); }, 'Undo \u201c' + stepLabel(s) + '\u201d');
+        else completeStep(s, b);
+      }, function () { completeStep(s, b); });
       tiles.appendChild(b);
     });
     $('goldmedal').innerHTML = MEDAL;
@@ -675,7 +759,6 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
   function undoStep(s) {
     var day = today(false);
     if (!day || !day.done[s.id]) return;
-    if (!window.confirm('Grown-ups: undo "' + stepLabel(s) + '"?')) return;
     delete day.done[s.id];
     day.finished = null; day.gold = false;
     save(); renderMain();
@@ -693,9 +776,9 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
       html += '<div class="pmedalwrap"><div class="prays">' + RAYS + '</div><div class="pmedal">' + MEDAL + '</div></div>' +
         '<div class="psub">GOLD STICKER DAY!</div>';
     } else {
-      var late = day.finished > atTime(day.start, k.leave);
-      html += '<div class="psub">All ready to go!</div><div class="phint">Tomorrow, try to ' +
-        (late ? 'be ready by ' + fmtHHMM(k.leave) : 'finish in ' + k.total + ' minutes') + ' for a gold sticker.</div>';
+      var late = day.finished > atTime(day.start, dayLeave(day));
+      html += '<div class="psub">All ready to go!</div><div class="phint">Next time, try to ' +
+        (late ? 'be ready by ' + fmtHHMM(dayLeave(day)) : 'finish in ' + k.total + ' minutes') + ' for a gold sticker.</div>';
     }
     if (sts.length) {
       html += '<div class="pstickers">' + sts.map(function (s, i) {
@@ -755,10 +838,129 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
   $('switchBtn').addEventListener('click', function () { home(true); });
 
   // ---------- grown-up settings ----------
-  function hint() { toast('Grown-ups: press and hold \u2699\uFE0F for 2 seconds'); }
-  onHold($('gear1'), 2000, openSettings, hint);
-  onHold($('gear2'), 2000, openSettings, hint);
+  function gearTap() { askPin(openSettings, 'Grown-up settings'); }
+  $('gear1').addEventListener('click', gearTap);
+  $('gear2').addEventListener('click', gearTap);
   function openSettings() { show('settings'); renderSettings(); }
+
+  // ---------- grown-up passcode ----------
+  // A kid lock, not real security: the passcode sits in this device's storage.
+  // "Forgot?" asks a multiplication question a young kid can't answer, then lets a grown-up pick a new passcode.
+  var pinCb = null, pinEntry = '', pinMode = 'check', pinFirst = '', pinWhat = '', pinAnswer = '';
+  (function () {
+    var keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'cancel', '0', 'back'], html = '';
+    keys.forEach(function (k) {
+      html += '<button data-k="' + k + '"' + (k === 'cancel' || k === 'back' ? ' class="txt"' : '') + '>' +
+        (k === 'cancel' ? 'Cancel' : k === 'back' ? '\u232B' : k) + '</button>';
+    });
+    $('pinKeys').innerHTML = html;
+  })();
+  function askPin(cb, what, forceCreate) {
+    pinCb = cb; pinEntry = ''; pinFirst = ''; pinWhat = what || '';
+    pinMode = (state.pin && !forceCreate) ? 'check' : 'create';
+    renderPin();
+    $('pin').className = 'show';
+  }
+  function renderPin(msg) {
+    $('pinTitle').textContent = pinMode === 'check' ? 'Grown-up passcode' : pinMode === 'create' ? 'Make a grown-up passcode' :
+      pinMode === 'forgot' ? 'Grown-up check' : 'Type it again';
+    $('pinSub').textContent = msg || (pinMode === 'check' ? (pinWhat || 'Enter your 4 digits') :
+      pinMode === 'create' ? 'Pick 4 digits the kids don\u2019t know' : pinMode === 'forgot' ? 'What is ' + pinFirst + '?' : 'Just to make sure');
+    var d = '';
+    if (pinMode === 'forgot') d = '<b style="font-size:28px">' + (pinEntry || '\u00a0') + '</b>';
+    else for (var i = 0; i < 4; i++) d += '<span' + (i < pinEntry.length ? ' class="on"' : '') + '></span>';
+    $('pinDots').innerHTML = d;
+    $('pinForgot').style.visibility = pinMode === 'check' ? 'visible' : 'hidden';
+  }
+  $('pinForgot').addEventListener('click', function () {
+    var a = 12 + Math.floor(Math.random() * 8), b = 7 + Math.floor(Math.random() * 3);
+    pinMode = 'forgot'; pinEntry = ''; pinFirst = a + ' \u00d7 ' + b; pinAnswer = String(a * b);
+    renderPin();
+  });
+  function closePin() { $('pin').className = ''; pinCb = null; pinEntry = ''; }
+  function pinWrong(msg) {
+    var box = $('pinBox');
+    box.className = 'pinbox';
+    setTimeout(function () { box.className = 'pinbox shake'; }, 10);
+    pinEntry = '';
+    renderPin(msg);
+  }
+  function pinDone() {
+    var cb = pinCb;
+    if (pinMode === 'check') {
+      if (pinEntry === state.pin) { closePin(); if (cb) cb(); } else pinWrong('Not quite. Try again.');
+    } else if (pinMode === 'forgot') {
+      if (pinEntry === pinAnswer) { pinMode = 'create'; pinFirst = ''; pinEntry = ''; renderPin(); }
+      else { var q = pinFirst; pinWrong('Not quite. What is ' + q + '?'); }
+    } else if (pinMode === 'create') {
+      pinFirst = pinEntry; pinEntry = ''; pinMode = 'confirm'; renderPin();
+    } else if (pinEntry === pinFirst) {
+      state.pin = pinEntry; save(); closePin(); toast('Passcode saved'); if (cb) cb();
+    } else { pinMode = 'create'; pinFirst = ''; pinWrong('Those didn\u2019t match. Pick 4 digits again.'); }
+  }
+  $('pinKeys').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('button') : null, k = b && b.getAttribute('data-k');
+    if (!k) return;
+    if (k === 'cancel') { closePin(); return; }
+    if (k === 'back') { pinEntry = pinEntry.slice(0, -1); renderPin(); return; }
+    var len = pinMode === 'forgot' ? pinAnswer.length : 4;
+    if (pinEntry.length >= len) return;
+    pinEntry += k; renderPin();
+    if (pinEntry.length === len) setTimeout(pinDone, 150);
+  });
+
+  // ---------- morning check-in ----------
+  var ciDraft = {};
+  function renderCheckinWait() {
+    $('ciBody').innerHTML = '<div class="ciwait"><div class="sun">' + SUN + '</div><h2>Good morning!</h2>' +
+      '<p>A grown-up sets up the day first.</p><button class="bigbtn" data-act="unlock">Grown-ups, tap here</button></div>';
+  }
+  function openCheckinEdit() {
+    ciDraft = {};
+    state.kids.forEach(function (k) { ciDraft[k.id] = todaysLeave(k); });
+    show('checkin'); renderCheckinEdit();
+  }
+  function renderCheckinEdit() {
+    var html = '<div class="cicard"><h2>Today\u2019s goals</h2><p class="note">Set when each kid needs to be out the door today. ' +
+      'Finishing all their steps by then earns the gold sticker.</p>';
+    state.kids.forEach(function (k) {
+      html += '<div class="cirow"><div class="ciname">' + esc(kidLabel(k)) + '<div class="ciusual">Usual time: ' + fmtHHMM(k.leave) + '</div></div>' +
+        '<button class="cibtn" data-act="minus" data-id="' + k.id + '">\u2212 5</button>' +
+        '<input type="time" class="citime" data-id="' + k.id + '" value="' + ciDraft[k.id] + '">' +
+        '<button class="cibtn" data-act="plus" data-id="' + k.id + '">+ 5</button></div>';
+    });
+    html += '<label class="cikeep"><input type="checkbox" id="ciKeep"> Make these the usual times from now on</label>' +
+      '<div class="cigo"><button class="bigbtn" data-act="go">Start the day</button></div></div>';
+    $('ciBody').innerHTML = html;
+  }
+  function commitCheckin() {
+    var keep = $('ciKeep') && $('ciKeep').checked, key = dateKey(now());
+    state.checkin = { date: key, leave: ciDraft };
+    state.kids.forEach(function (k) {
+      if (keep) k.leave = ciDraft[k.id];
+      var d = daysOf(k)[key];
+      if (d && d.start && !d.finished) d.leave = ciDraft[k.id];
+    });
+    save(); home();
+  }
+  $('ciBody').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('button') : null, act = b && b.getAttribute('data-act');
+    if (!act) return;
+    if (act === 'unlock') askPin(openCheckinEdit, 'Set up today');
+    else if (act === 'go') commitCheckin();
+    else if (act === 'minus' || act === 'plus') {
+      var id = b.getAttribute('data-id');
+      ciDraft[id] = addMin(ciDraft[id], act === 'plus' ? 5 : -5);
+      var inp = document.querySelector('.citime[data-id="' + id + '"]');
+      if (inp) inp.value = ciDraft[id];
+    }
+  });
+  function onCiTime(e) {
+    var el = e.target, id = el.getAttribute('data-id');
+    if (id && /^\d{2}:\d{2}/.test(el.value)) ciDraft[id] = el.value.slice(0, 5);
+  }
+  $('ciBody').addEventListener('input', onCiTime);
+  $('ciBody').addEventListener('change', onCiTime);
 
   function renderSettings() {
     var k = kid(), sum = 0;
@@ -770,9 +972,12 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
     }).join('') + '<button class="sbtn" data-act="addkid">+ Add a kid</button></div>';
     html += '<h3>' + esc(kidLabel(k)) + '</h3><div class="card">' +
       '<div class="field"><span>Name</span><input type="text" id="sName" maxlength="20" autocomplete="off" placeholder="First name" value="' + esc(k.name) + '"></div>' +
-      '<div class="field"><span>Out the door by</span><input type="time" id="sLeave" value="' + esc(k.leave) + '"></div>' +
+      '<div class="field"><span>Usual out-the-door time</span><input type="time" id="sLeave" value="' + esc(k.leave) + '"></div>' +
       '<div class="field"><span>Gold sticker if all the steps are done, in total, within</span><span><input type="number" id="sTotal" min="1" max="240" value="' + k.total + '"> min of Start</span></div>' +
       '</div>';
+    html += '<h3>Today and passcode</h3><div class="card"><p class="note">The morning pop-up asks for today\u2019s out-the-door times the first time the app opens each day.</p>' +
+      '<button class="sbtn" data-act="today">Change today\u2019s times</button>' +
+      '<button class="sbtn" data-act="newpin">Change the grown-up passcode</button></div>';
     html += '<h3>Steps</h3><p class="note">Finishing a step within its minutes (counted from the step before it) earns a sticker. ' +
       'The steps add up to <span id="sSum">' + sum + '</span> minutes.</p><div class="card">';
     k.steps.forEach(function (s, i) {
@@ -823,6 +1028,8 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
     if (!b) return;
     var act = b.getAttribute('data-act'), k = kid(), i = +b.getAttribute('data-i'), tmp;
     if (act === 'done') { home(); return; }
+    if (act === 'today') { openCheckinEdit(); return; }
+    if (act === 'newpin') { askPin(null, '', true); return; }
     if (act === 'kid') state.active = b.getAttribute('data-id');
     else if (act === 'addkid') { var nk = newKid(); state.kids.push(nk); state.active = nk.id; }
     else if (act === 'up' && i > 0) { tmp = k.steps[i - 1]; k.steps[i - 1] = k.steps[i]; k.steps[i] = tmp; }
