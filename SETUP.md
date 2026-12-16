@@ -19,7 +19,9 @@ The `test/` and `shots/` folders are only for testing and don't need to be uploa
 - The morning starts when the child taps **Start my morning**.
 - Each step has its own minutes, counted from when the step before it was finished (or from Start).
   Finishing within those minutes earns a random sticker.
-- Finishing every step within the total time (50 minutes) of pressing Start, **and** by the leave time (8:25), earns that day's gold sticker.
+- Finishing all the steps within 50 minutes in total (counted from pressing Start), **and** by the leave time (8:25), earns that day's gold sticker.
+- To add a second kid, open the grown-up settings and tap **+ Add a kid**. The Good morning screen then shows a button for each kid,
+  and the checklist screen shows a 👋 button that goes back to the kid picker.
 - Press and hold a finished step for 1.5 seconds to undo it.
 - The sticker book (📒) shows every day's stickers and gold days by month.
 

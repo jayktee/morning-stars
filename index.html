@@ -771,7 +771,7 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
     html += '<h3>' + esc(kidLabel(k)) + '</h3><div class="card">' +
       '<div class="field"><span>Name</span><input type="text" id="sName" maxlength="20" autocomplete="off" placeholder="First name" value="' + esc(k.name) + '"></div>' +
       '<div class="field"><span>Out the door by</span><input type="time" id="sLeave" value="' + esc(k.leave) + '"></div>' +
-      '<div class="field"><span>Gold sticker if every step is done within</span><span><input type="number" id="sTotal" min="1" max="240" value="' + k.total + '"> min</span></div>' +
+      '<div class="field"><span>Gold sticker if all the steps are done, in total, within</span><span><input type="number" id="sTotal" min="1" max="240" value="' + k.total + '"> min of Start</span></div>' +
       '</div>';
     html += '<h3>Steps</h3><p class="note">Finishing a step within its minutes (counted from the step before it) earns a sticker. ' +
       'The steps add up to <span id="sSum">' + sum + '</span> minutes.</p><div class="card">';
