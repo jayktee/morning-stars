@@ -425,7 +425,17 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
     var p = hhmm.split(':'), t = Math.max(0, Math.min(1439, (+p[0]) * 60 + (+p[1]) + d));
     return pad(Math.floor(t / 60)) + ':' + pad(t % 60);
   }
-  function goldDeadline(day) { var k = kid(); return Math.min(day.start + k.total * MIN, atTime(day.start, dayLeave(day))); }
+  function goldDeadline(day) { return atTime(day.start, dayLeave(day)); }
+  // Each step's minutes are its share of the time between Start and the out-the-door time.
+  function stepBudget(day, s) {
+    var sum = 0;
+    kid().steps.forEach(function (x) { sum += x.minutes; });
+    var avail = goldDeadline(day) - day.start;
+    if (avail <= 0 || !sum) return s.minutes * MIN;
+    return avail * s.minutes / sum;
+  }
+  function fmtMins(ms) { return Math.max(1, Math.round(ms / MIN)) + ' min'; }
+  function startBy(k) { var sum = 0; k.steps.forEach(function (x) { sum += x.minutes; }); return fmtHHMM(addMin(k.leave, -sum)); }
   function lastAt(day) { var t = day.start; for (var id in day.done) if (day.done[id].at > t) t = day.done[id].at; return t; }
   function nextStep(day) { var s = kid().steps; for (var i = 0; i < s.length; i++) if (!day.done[s[i].id]) return s[i]; return null; }
   function stickersOf(day) {
@@ -691,7 +701,7 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
       b.className = 'tile' + (d ? ' done' : '') + (next && next.id === s.id ? ' next' : '') + (justId === s.id ? ' just' : '');
       b.innerHTML = '<div class="art">' + (ART[s.art] || ART.star) + '</div><div class="label">' + esc(stepLabel(s)) + '</div>' +
         (d ? '<div class="check">\u2714\uFE0E</div>' + (d.sticker ? '<div class="sticker">' + d.sticker + '</div>' : '')
-           : '<div class="chip" data-step="' + s.id + '">' + s.minutes + ' min</div>');
+           : '<div class="chip" data-step="' + s.id + '">' + fmtMins(stepBudget(day, s)) + '</div>');
       onHold(b, 1500, function () {
         if (day.done[s.id]) askPin(function () { undoStep(s); }, 'Undo \u201c' + stepLabel(s) + '\u201d');
         else completeStep(s, b);
@@ -729,7 +739,7 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
     if (nx) {
       var chip = document.querySelector('.chip[data-step="' + nx.id + '"]');
       if (chip) {
-        var rem = nx.minutes * MIN - (now() - lastAt(day));
+        var rem = stepBudget(day, nx) - (now() - lastAt(day));
         chip.className = 'chip' + (rem > 0 ? '' : ' late');
         chip.textContent = rem > 0 ? '\u2B50 ' + fmtDur(rem) : 'Keep going!';
       }
@@ -742,7 +752,7 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
     var day = today(false);
     if (!day || !day.start || day.finished || day.done[s.id]) return;
     var t = now();
-    var earned = (t - lastAt(day)) <= s.minutes * MIN;
+    var earned = (t - lastAt(day)) <= stepBudget(day, s);
     var sticker = earned ? pickSticker(day) : null;
     day.done[s.id] = { at: t, sticker: sticker };
     var finished = !nextStep(day);
@@ -778,9 +788,8 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
       html += '<div class="pmedalwrap"><div class="prays">' + RAYS + '</div><div class="pmedal">' + MEDAL + '</div></div>' +
         '<div class="psub">GOLD STICKER DAY!</div>';
     } else {
-      var late = day.finished > atTime(day.start, dayLeave(day));
-      html += '<div class="psub">All ready to go!</div><div class="phint">Next time, try to ' +
-        (late ? 'be ready by ' + fmtHHMM(dayLeave(day)) : 'finish in ' + k.total + ' minutes') + ' for a gold sticker.</div>';
+      html += '<div class="psub">All ready to go!</div><div class="phint">Next time, try to be ready by ' +
+        fmtHHMM(dayLeave(day)) + ' for a gold sticker.</div>';
     }
     if (sts.length) {
       html += '<div class="pstickers">' + sts.map(function (s, i) {
@@ -988,13 +997,15 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
     html += '<h3>' + esc(kidLabel(k)) + '</h3><div class="card">' +
       '<div class="field"><span>Name</span><input type="text" id="sName" maxlength="20" autocomplete="off" placeholder="First name" value="' + esc(k.name) + '"></div>' +
       '<div class="field"><span>Usual out-the-door time</span><input type="time" id="sLeave" value="' + esc(k.leave) + '"></div>' +
-      '<div class="field"><span>Gold sticker if all the steps are done, in total, within</span><span><input type="number" id="sTotal" min="1" max="240" value="' + k.total + '"> min of Start</span></div>' +
+
       '</div>';
     html += '<h3>Today and passcode</h3><div class="card"><p class="note">The morning pop-up asks for today\u2019s out-the-door times the first time the app opens each day.</p>' +
       '<button class="sbtn" data-act="today">Change today\u2019s times</button>' +
       '<button class="sbtn" data-act="newpin">Change the grown-up passcode</button></div>';
-    html += '<h3>Steps</h3><p class="note">Finishing a step within its minutes (counted from the step before it) earns a sticker. ' +
-      'The steps add up to <span id="sSum">' + sum + '</span> minutes.</p><div class="card">';
+    html += '<h3>Steps</h3><p class="note">The gold sticker is for finishing every step by the out-the-door time, whenever the morning starts. ' +
+      'Each step\u2019s minutes set its share of the time left, and finishing a step within its share earns a sticker. ' +
+      'These add up to <span id="sSum">' + sum + '</span> minutes, so starting by <span id="sBy">' + startBy(k) + '</span> gives every step its full minutes. ' +
+      'Starting later shrinks every step by the same proportion, and starting earlier stretches them.</p><div class="card">';
     k.steps.forEach(function (s, i) {
       html += '<div class="steprow"><div class="mini">' + (ART[s.art] || ART.star) + '</div>' +
         '<select data-i="' + i + '" data-f="art">' + Object.keys(ART_NAMES).map(function (a) {
@@ -1033,6 +1044,7 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
       var sum = 0; k.steps.forEach(function (x) { sum += x.minutes; });
       if ($('sSum')) $('sSum').textContent = sum;
     }
+    if ($('sBy')) $('sBy').textContent = startBy(k);
     save();
   }
   $('setBody').addEventListener('input', onSetInput);

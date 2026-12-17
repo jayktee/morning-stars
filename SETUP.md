@@ -24,9 +24,11 @@ You can change today's times later from ⚙️ › Change today's times.
 ## How the rewards work
 
 - The morning starts when the child taps **Start my morning**.
-- Each step has its own minutes, counted from when the step before it was finished (or from Start).
-  Finishing within those minutes earns a random sticker.
-- Finishing all the steps within 50 minutes in total (counted from pressing Start), **and** by that day's out-the-door time, earns that day's gold sticker.
+- Finishing every step by that day's out-the-door time earns the gold sticker, whenever the morning started.
+- Each step's minutes set its share of the time between Start and the out-the-door time. For example, if the steps add up to 45 minutes
+  (breakfast 20, the rest 5 each): Starting at 7:40 for an 8:25 goal gives each step its full minutes. Starting at 8:00 leaves
+  25 minutes, so breakfast gets about 11 and each other step about 3. Starting earlier stretches every step the same way.
+- Finishing a step within its share, counted from when the step before it was finished (or from Start), earns a random sticker.
 - To add a second kid, open the grown-up settings and tap **+ Add a kid**. The checklist screen then shows a tab for each kid
   with how many steps they've done. Tap a tab to switch. Each kid's timers keep running while the other is on screen.
 - Press and hold a finished step for 1.5 seconds, then enter the passcode, to undo it.
