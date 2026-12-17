@@ -67,7 +67,9 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 .cicard .note { margin: 0 0 16px; color: #6b7280; font-size: 16px; font-weight: 500; }
 .cirow { display: flex; align-items: center; padding: 14px 0; border-top: 1px solid #eef0f5; }
 .ciname { flex: 1; min-width: 0; font-size: 24px; font-weight: 800; }
-.ciusual { font-size: 14px; font-weight: 500; color: #6b7280; }
+.ciusual { margin-top: 4px; font-size: 14px; font-weight: 500; color: #6b7280; }
+.ciinput { width: 100%; max-width: 220px; padding: 6px 10px; border: 1px solid #d5d9e3; border-radius: 10px; font: inherit; font-size: 22px; font-weight: 800; color: #2b2d42; }
+.cimore { padding: 12px 0 4px; border-top: 1px solid #eef0f5; }
 .cibtn { flex: none; width: 64px; height: 52px; border: none; border-radius: 12px; background: #eef1f8; font-size: 20px; font-weight: 700; }
 .citime { flex: none; width: 190px; height: 52px; margin: 0 10px; padding: 0 10px; border: 1px solid #d5d9e3; border-radius: 12px; background: #fff; font: inherit; font-size: 24px; text-align: center; }
 .cikeep { display: flex; align-items: center; padding: 14px 0; border-top: 1px solid #eef0f5; font-size: 17px; font-weight: 500; }
@@ -915,21 +917,24 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
     $('ciBody').innerHTML = '<div class="ciwait"><div class="sun">' + SUN + '</div><h2>Good morning!</h2>' +
       '<p>A grown-up sets up the day first.</p><button class="bigbtn" data-act="unlock">Grown-ups, tap here</button></div>';
   }
-  function openCheckinEdit() {
-    ciDraft = {};
-    state.kids.forEach(function (k) { ciDraft[k.id] = todaysLeave(k); });
+  function openCheckinEdit(keepDraft) {
+    if (!keepDraft) ciDraft = {};
+    state.kids.forEach(function (k) { if (!ciDraft[k.id]) ciDraft[k.id] = todaysLeave(k); });
     show('checkin'); renderCheckinEdit();
   }
   function renderCheckinEdit() {
     var html = '<div class="cicard"><h2>Today\u2019s goals</h2><p class="note">Set when each kid needs to be out the door today. ' +
       'Finishing all their steps by then earns the gold sticker.</p>';
-    state.kids.forEach(function (k) {
-      html += '<div class="cirow"><div class="ciname">' + esc(kidLabel(k)) + '<div class="ciusual">Usual time: ' + fmtHHMM(k.leave) + '</div></div>' +
+    state.kids.forEach(function (k, i) {
+      html += '<div class="cirow"><div class="ciname"><input type="text" class="ciinput" data-name="' + k.id + '" maxlength="20" autocomplete="off" ' +
+        'placeholder="Kid ' + (i + 1) + '\u2019s name" value="' + esc(k.name) + '"><div class="ciusual">Usual time: ' + fmtHHMM(k.leave) + '</div></div>' +
         '<button class="cibtn" data-act="minus" data-id="' + k.id + '">\u2212 5</button>' +
         '<input type="time" class="citime" data-id="' + k.id + '" value="' + ciDraft[k.id] + '">' +
         '<button class="cibtn" data-act="plus" data-id="' + k.id + '">+ 5</button></div>';
     });
-    html += '<label class="cikeep"><input type="checkbox" id="ciKeep"> Make these the usual times from now on</label>' +
+    html += '<div class="cimore"><button class="sbtn" data-act="ciaddkid">+ Add a kid</button>' +
+      '<button class="sbtn" data-act="cisettings">Steps and more settings</button></div>' +
+      '<label class="cikeep"><input type="checkbox" id="ciKeep"> Make these the usual times from now on</label>' +
       '<div class="cigo"><button class="bigbtn" data-act="go">Start the day</button></div></div>';
     $('ciBody').innerHTML = html;
   }
@@ -948,6 +953,11 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
     if (!act) return;
     if (act === 'unlock') askPin(openCheckinEdit, 'Set up today');
     else if (act === 'go') commitCheckin();
+    else if (act === 'ciaddkid') {
+      var nk = newKid(); state.kids.push(nk); ciDraft[nk.id] = nk.leave; save(); renderCheckinEdit();
+      var ni = document.querySelector('.ciinput[data-name="' + nk.id + '"]'); if (ni) ni.focus();
+    }
+    else if (act === 'cisettings') { settingsFromCheckin = true; openSettings(); }
     else if (act === 'minus' || act === 'plus') {
       var id = b.getAttribute('data-id');
       ciDraft[id] = addMin(ciDraft[id], act === 'plus' ? 5 : -5);
@@ -955,8 +965,13 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
       if (inp) inp.value = ciDraft[id];
     }
   });
+  var settingsFromCheckin = false;
   function onCiTime(e) {
-    var el = e.target, id = el.getAttribute('data-id');
+    var el = e.target, id = el.getAttribute('data-id'), nameId = el.getAttribute('data-name');
+    if (nameId) {
+      for (var i = 0; i < state.kids.length; i++) if (state.kids[i].id === nameId) state.kids[i].name = el.value.slice(0, 20);
+      save(); return;
+    }
     if (id && /^\d{2}:\d{2}/.test(el.value)) ciDraft[id] = el.value.slice(0, 5);
   }
   $('ciBody').addEventListener('input', onCiTime);
@@ -1027,8 +1042,11 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
     var b = e.target.closest ? e.target.closest('button') : null;
     if (!b) return;
     var act = b.getAttribute('data-act'), k = kid(), i = +b.getAttribute('data-i'), tmp;
-    if (act === 'done') { home(); return; }
-    if (act === 'today') { openCheckinEdit(); return; }
+    if (act === 'done') {
+      if (settingsFromCheckin || !checkedIn()) { settingsFromCheckin = false; openCheckinEdit(true); } else home();
+      return;
+    }
+    if (act === 'today') { settingsFromCheckin = false; openCheckinEdit(); return; }
     if (act === 'newpin') { askPin(null, '', true); return; }
     if (act === 'kid') state.active = b.getAttribute('data-id');
     else if (act === 'addkid') { var nk = newKid(); state.kids.push(nk); state.active = nk.id; }
