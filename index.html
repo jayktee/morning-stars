@@ -56,6 +56,15 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 .kidtab { flex: none; margin-right: 1.8vmin; padding: 1.2vmin 3vmin; border: none; border-radius: 5vmin; background: rgba(255,255,255,.5); font-size: 4.6vmin; font-weight: 800; }
 .kidtab.on { background: #fff; box-shadow: 0 0 0 .7vmin #ffc83d; }
 .kidtab .prog { margin-left: 1.4vmin; font-size: 3.6vmin; color: #5b6380; }
+.kidtab { padding: .8vmin 3vmin .8vmin 1.2vmin; }
+.av { display: inline-block; width: 8.5vmin; height: 8.5vmin; margin-right: 1.2vmin; vertical-align: middle; }
+.av svg { width: 100%; height: 100%; }
+.kidpick button { padding: 1vmin 4vmin 1vmin 1.6vmin; }
+.kidpick .av { width: 10vmin; height: 10vmin; }
+.ciname .av { float: left; width: 52px; height: 52px; margin: 0 10px 0 0; }
+.avpick { flex: none; width: 56px; height: 56px; padding: 4px; margin-left: 6px; border: none; border-radius: 12px; background: #eef1f8; }
+.avpick.on { background: #fff; box-shadow: 0 0 0 3px #ffc83d; }
+.avpick svg { width: 100%; height: 100%; }
 
 /* morning check-in (grown-ups) */
 .ciwrap { min-height: 100%; display: flex; align-items: center; justify-content: center; }
@@ -120,6 +129,8 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 .tile.next .chip.late { background: #e9ecf3; color: #6b7280; font-size: 3.4vmin; }
 .tile.done { background: #dcf7e8; }
 .tile.done .art, .tile.done .label { opacity: .5; }
+.tile .undo { position: absolute; right: 1.6vmin; bottom: 1.6vmin; width: 7.5vmin; height: 7.5vmin; border-radius: 50%; background: #fff;
+  box-shadow: 0 .4vmin 0 rgba(43,45,66,.15); color: #5b6380; font-size: 4.4vmin; line-height: 7.5vmin; text-align: center; }
 .tile .check { position: absolute; top: 1.6vmin; left: 1.6vmin; width: 8vmin; height: 8vmin; border-radius: 50%; background: #34c77b; color: #fff;
   font-size: 5.4vmin; line-height: 8vmin; text-align: center; }
 .tile .sticker { position: absolute; top: -2.5vmin; right: -1.5vmin; font-size: 13vmin; line-height: 1;
@@ -226,6 +237,7 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
     <div class="kidtabs" id="kidtabs"></div>
     <button class="iconbtn" id="switchBtn" aria-label="Switch child">👋</button>
     <div class="clock" id="clock"></div>
+    <button class="iconbtn" id="restartBtn" aria-label="Restart this checklist">🔄</button>
     <button class="iconbtn" id="bookBtn2" aria-label="Sticker book">📒</button>
     <button class="iconbtn" id="gear2" aria-label="Grown-up settings">⚙️</button>
   </div>
@@ -368,6 +380,25 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
     return s + '</svg>';
   })();
 
+  var HAIR = '#8b5a3c', HS = ' stroke="#2b2d42" stroke-width="3.5" stroke-linejoin="round"';
+  var FACE = '<circle cx="50" cy="56" r="27" fill="#ffd9b8"' + HS + '/>' +
+    '<circle cx="40" cy="59" r="3" fill="#2b2d42"/><circle cx="60" cy="59" r="3" fill="#2b2d42"/>' +
+    '<circle cx="34" cy="67" r="4" fill="#ff8fab" opacity=".6"/><circle cx="66" cy="67" r="4" fill="#ff8fab" opacity=".6"/>' +
+    '<path d="M42 69Q50 76 58 69" fill="none" stroke="#2b2d42" stroke-width="3" stroke-linecap="round"/>';
+  var CAP = '<path d="M23 58Q20 27 50 28Q80 27 77 58Q74 45 66 43Q58 48 48 43Q38 48 30 45Q25 49 23 58Z" fill="' + HAIR + '"' + HS + '/>';
+  var SVGO = '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">';
+  var AVATARS = {
+    ponytail: SVGO + '<path d="M66 33Q90 27 92 49Q93 65 84 77Q86 59 76 47Z" fill="' + HAIR + '"' + HS + '/>' + FACE + CAP +
+      '<circle cx="72" cy="35" r="5" fill="#ff5d73"' + HS + '/></svg>',
+    pigtails: SVGO + '<path d="M37 35Q19 20 23 4Q37 7 45 31Z" fill="' + HAIR + '"' + HS + '/><path d="M63 35Q81 20 77 4Q63 7 55 31Z" fill="' + HAIR + '"' + HS + '/>' +
+      FACE + CAP + '<circle cx="40" cy="31" r="4.5" fill="#a78bfa"' + HS + '/><circle cx="60" cy="31" r="4.5" fill="#a78bfa"' + HS + '/></svg>',
+    bob: SVGO + FACE + '<path d="M22 74Q16 27 50 27Q84 27 78 74L70 74Q72 51 64 45Q56 49 46 44Q36 49 30 47Q28 57 30 74Z" fill="' + HAIR + '"' + HS + '/></svg>',
+    curly: SVGO + '<g fill="#5a3a26"' + HS + '><circle cx="27" cy="46" r="9"/><circle cx="31" cy="31" r="9"/><circle cx="44" cy="23" r="9"/>' +
+      '<circle cx="57" cy="23" r="9"/><circle cx="70" cy="31" r="9"/><circle cx="74" cy="46" r="9"/></g>' + FACE +
+      '<g fill="#5a3a26"' + HS + '><circle cx="39" cy="36" r="7"/><circle cx="51" cy="33" r="7"/><circle cx="62" cy="37" r="7"/></g></svg>'
+  };
+  var AVATAR_NAMES = { ponytail: 'Ponytail', pigtails: 'Pigtails', bob: 'Bob', curly: 'Curly' };
+
   var SUN = '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><g stroke="#ffb703" stroke-width="5" stroke-linecap="round">' +
     '<path d="M86 50H96M75.5 75.5L82.5 82.5M50 86V96M24.5 75.5L17.5 82.5M14 50H4M24.5 24.5L17.5 17.5M50 14V4M75.5 24.5L82.5 17.5"/></g>' +
     '<circle cx="50" cy="50" r="28" fill="#ffd166" stroke="#2b2d42" stroke-width="3.5"/>' +
@@ -412,6 +443,9 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
     state.active = state.kids[0].id;
     return state.kids[0];
   }
+  var AVATAR_ORDER = ['ponytail', 'pigtails', 'bob', 'curly'];
+  function avatarOf(k) { return AVATARS[k.avatar] ? k.avatar : AVATAR_ORDER[Math.max(0, state.kids.indexOf(k)) % AVATAR_ORDER.length]; }
+  function avatarHtml(k) { return '<span class="av">' + AVATARS[avatarOf(k)] + '</span>'; }
   function kidLabel(k) { return k.name || ('Kid ' + (state.kids.indexOf(k) + 1)); }
   function dateKey(t) { var d = new Date(t); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
   function daysOf(k) { return state.days[k.id] || (state.days[k.id] = {}); }
@@ -639,7 +673,7 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
     var k = kid(), day = today(false), html = '<div class="sun">' + SUN + '</div>';
     if (state.kids.length > 1) {
       html += '<div class="kidpick">' + state.kids.map(function (c) {
-        return '<button data-kid="' + c.id + '" class="' + (c.id === k.id ? 'on' : '') + '">' + esc(kidLabel(c)) + '</button>';
+        return '<button data-kid="' + c.id + '" class="' + (c.id === k.id ? 'on' : '') + '">' + avatarHtml(c) + esc(kidLabel(c)) + '</button>';
       }).join('') + '</div>';
     }
     html += '<h2>Good morning' + (k.name ? ', ' + esc(k.name) : '') + '!</h2>' +
@@ -692,7 +726,7 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
         if (!d || !d.start) prog = '\u2013';
         else if (d.finished) prog = d.gold ? '\uD83C\uDFC5' : '\u2705';
         else prog = Object.keys(d.done).length + '/' + c.steps.length;
-        return '<button class="kidtab' + (c.id === k.id ? ' on' : '') + '" data-kid="' + c.id + '">' + esc(kidLabel(c)) + '<span class="prog">' + prog + '</span></button>';
+        return '<button class="kidtab' + (c.id === k.id ? ' on' : '') + '" data-kid="' + c.id + '">' + avatarHtml(c) + esc(kidLabel(c)) + '<span class="prog">' + prog + '</span></button>';
       }).join('');
     }
     var n = k.steps.length, wide = window.innerWidth >= window.innerHeight;
@@ -707,12 +741,16 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
       var d = day.done[s.id], b = document.createElement('button');
       b.className = 'tile' + (d ? ' done' : '') + (next && next.id === s.id ? ' next' : '') + (justId === s.id ? ' just' : '');
       b.innerHTML = '<div class="art">' + (ART[s.art] || ART.star) + '</div><div class="label">' + esc(stepLabel(s)) + '</div>' +
-        (d ? '<div class="check">\u2714\uFE0E</div>' + (d.sticker ? '<div class="sticker">' + d.sticker + '</div>' : '')
+        (d ? '<div class="check">\u2714\uFE0E</div>' + (d.sticker ? '<div class="sticker">' + d.sticker + '</div>' : '') +
+             '<div class="undo" aria-label="Undo">\u21A9\uFE0E</div>'
            : '<div class="chip" data-step="' + s.id + '">' + fmtMins(stepBudget(day, s)) + '</div>');
+      var askUndo = function () { askPin(function () { undoStep(s); }, 'Undo \u201c' + stepLabel(s) + '\u201d'); };
       onHold(b, 1500, function () {
-        if (day.done[s.id]) askPin(function () { undoStep(s); }, 'Undo \u201c' + stepLabel(s) + '\u201d');
+        if (day.done[s.id]) askUndo(); else completeStep(s, b);
+      }, function (e) {
+        if (day.done[s.id] && e && e.target && e.target.closest && e.target.closest('.undo')) askUndo();
         else completeStep(s, b);
-      }, function () { completeStep(s, b); });
+      });
       tiles.appendChild(b);
     });
     $('goldmedal').innerHTML = MEDAL;
@@ -853,6 +891,15 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
   $('bookBack').addEventListener('click', function () { home(bookFrom === 'start'); });
   $('bookBtn1').addEventListener('click', openBook);
   $('bookBtn2').addEventListener('click', openBook);
+  $('restartBtn').addEventListener('click', function () {
+    var k = kid();
+    askPin(function () {
+      if (!window.confirm('Restart ' + kidLabel(k) + '\u2019s checklist? Today\u2019s stickers for ' + kidLabel(k) + ' will be cleared.')) return;
+      delete daysOf(k)[dateKey(now())];
+      save(); home(true);
+      toast(kidLabel(k) + '\u2019s checklist was restarted');
+    }, 'Restart ' + kidLabel(k) + '\u2019s checklist');
+  });
   $('switchBtn').addEventListener('click', function () { home(true); });
 
   // ---------- grown-up settings ----------
@@ -942,7 +989,7 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
     var html = '<div class="cicard"><h2>Today\u2019s goals</h2><p class="note">Set when each kid needs to be out the door today. ' +
       'Finishing all their steps by then earns the gold sticker.</p>';
     state.kids.forEach(function (k, i) {
-      html += '<div class="cirow"><div class="ciname"><input type="text" class="ciinput" data-name="' + k.id + '" maxlength="20" autocomplete="off" ' +
+      html += '<div class="cirow"><div class="ciname">' + avatarHtml(k) + '<input type="text" class="ciinput" data-name="' + k.id + '" maxlength="20" autocomplete="off" ' +
         'placeholder="Kid ' + (i + 1) + '\u2019s name" value="' + esc(k.name) + '"><div class="ciusual">Usual time: ' + fmtHHMM(k.leave) + '</div></div>' +
         '<button class="cibtn" data-act="minus" data-id="' + k.id + '">\u2212 5</button>' +
         '<input type="time" class="citime" data-id="' + k.id + '" value="' + ciDraft[k.id] + '">' +
@@ -1003,6 +1050,9 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
     }).join('') + '<button class="sbtn" data-act="addkid">+ Add a kid</button></div>';
     html += '<h3>' + esc(kidLabel(k)) + '</h3><div class="card">' +
       '<div class="field"><span>Name</span><input type="text" id="sName" maxlength="20" autocomplete="off" placeholder="First name" value="' + esc(k.name) + '"></div>' +
+      '<div class="field"><span>Picture on their tab</span><span>' + AVATAR_ORDER.map(function (a) {
+        return '<button class="avpick' + (avatarOf(k) === a ? ' on' : '') + '" data-act="avatar" data-v="' + a + '" aria-label="' + AVATAR_NAMES[a] + '">' + AVATARS[a] + '</button>';
+      }).join('') + '</span></div>' +
       '<div class="field"><span>Usual out-the-door time</span><input type="time" id="sLeave" value="' + esc(k.leave) + '"></div>' +
 
       '</div>';
@@ -1072,6 +1122,7 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
     }
     if (act === 'today') { settingsFromCheckin = false; openCheckinEdit(); return; }
     if (act === 'newpin') { askPin(null, '', true); return; }
+    if (act === 'avatar') { kid().avatar = b.getAttribute('data-v'); save(); renderSettings(); return; }
     if (act === 'edge') { state.edge = +b.getAttribute('data-v'); applyEdge(); save(); renderSettings(); return; }
     if (act === 'kid') state.active = b.getAttribute('data-id');
     else if (act === 'addkid') { var nk = newKid(); state.kids.push(nk); state.active = nk.id; }

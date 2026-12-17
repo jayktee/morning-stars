@@ -31,7 +31,9 @@ You can change today's times later from ⚙️ › Change today's times.
 - Finishing a step within its share, counted from when the step before it was finished (or from Start), earns a random sticker.
 - To add a second kid, open the grown-up settings and tap **+ Add a kid**. The checklist screen then shows a tab for each kid
   with how many steps they've done. Tap a tab to switch. Each kid's timers keep running while the other is on screen.
-- Press and hold a finished step for 1.5 seconds, then enter the passcode, to undo it.
+- To undo a finished step, tap the ↩ button on it (or press and hold the step for 1.5 seconds), then enter the passcode.
+- To restart a kid's whole checklist for today, tap 🔄 next to the clock and enter the passcode. That kid's stickers for today are cleared.
+- Each kid has a picture on their tab, so kids who can't read yet can find theirs. Change it in ⚙️ under the kid's name.
 - To start the sticker book over, go to ⚙️, pick the kid, and tap **Erase [name]'s sticker book**.
 - The sticker book (📒) shows every day's stickers and gold days by month.
 
