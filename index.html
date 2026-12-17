@@ -24,8 +24,9 @@ body {
 }
 button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
 
+:root { --edge: 4.5vmin; }
 .screen { position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none; flex-direction: column;
-  padding: 2.5vmin 3vmin; padding-bottom: calc(2.5vmin + env(safe-area-inset-bottom)); }
+  padding: 2.5vmin 3vmin; padding: calc(2.5vmin + var(--edge) / 2) calc(3vmin + var(--edge)) calc(2.5vmin + var(--edge) + env(safe-area-inset-bottom)); }
 .screen.active { display: flex; }
 .screen.scroll.active { display: block; overflow-y: auto; -webkit-overflow-scrolling: touch; }
 
@@ -41,10 +42,10 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 
 /* start */
 .startbody { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
-.sun { width: 30vmin; height: 30vmin; animation: bob 2.4s ease-in-out infinite; }
+.sun { width: 24vmin; height: 24vmin; animation: bob 2.4s ease-in-out infinite; }
 .sun svg { width: 100%; height: 100%; }
-.startbody h2 { margin: 2vmin 0 1vmin; font-size: 8.5vmin; font-weight: 800; }
-.startbody p { margin: 0 0 5vmin; font-size: 4.6vmin; color: #4b5070; }
+.startbody h2 { margin: 1.5vmin 0 1vmin; font-size: 7.5vmin; font-weight: 800; }
+.startbody p { margin: 0 0 4vmin; font-size: 4.6vmin; color: #4b5070; }
 .bigbtn { border: none; padding: 3vmin 8vmin; border-radius: 9vmin; background: #ff5d73; color: #fff; font-size: 7vmin; font-weight: 800;
   box-shadow: 0 1.4vmin 0 #c9364b; }
 .bigbtn:active { -webkit-transform: translateY(1vmin); transform: translateY(1vmin); box-shadow: 0 .4vmin 0 #c9364b; }
@@ -139,7 +140,7 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 .spark { position: fixed; z-index: 30; margin: -3vmin 0 0 -3vmin; font-size: 6vmin; line-height: 6vmin; pointer-events: none;
   transition: transform .9s cubic-bezier(.1,.7,.3,1), opacity .9s ease-in; }
 
-#toast { position: fixed; z-index: 40; left: 50%; bottom: 5vmin; padding: 2vmin 5vmin; border-radius: 6vmin; background: #2b2d42; color: #fff;
+#toast { position: fixed; z-index: 40; left: 50%; bottom: 5vmin; bottom: calc(5vmin + var(--edge)); padding: 2vmin 5vmin; border-radius: 6vmin; background: #2b2d42; color: #fff;
   font-size: 4.4vmin; white-space: nowrap; -webkit-transform: translate(-50%, 30vmin); transform: translate(-50%, 30vmin);
   transition: transform .4s cubic-bezier(.2,1.4,.4,1); }
 #toast.show { -webkit-transform: translate(-50%, 0); transform: translate(-50%, 0); }
@@ -398,6 +399,12 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
     return { kids: [k], active: k.id, sound: true, voice: true, days: {} };
   }
   var state = load();
+  var EDGES = [['None', 0], ['Small', 2.5], ['Medium', 4.5], ['Large', 7]];
+  function applyEdge() {
+    var e = EDGES[state.edge == null ? 2 : state.edge] || EDGES[2];
+    document.documentElement.style.setProperty('--edge', e[1] + 'vmin');
+  }
+  applyEdge();
   function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
 
   function kid() {
@@ -1018,6 +1025,11 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
         '<button class="sbtn small danger" data-act="del" data-i="' + i + '" aria-label="Remove">\u2715</button></div>';
     });
     html += '<button class="sbtn" data-act="addstep">+ Add a step</button></div>';
+    var edge = state.edge == null ? 2 : state.edge;
+    html += '<h3>Screen</h3><div class="card"><p class="note">Space around the edges of the screen. Make it bigger if the iPad case covers buttons or text.</p>' +
+      EDGES.map(function (e, i) {
+        return '<button class="sbtn' + (i === edge ? ' on' : '') + '" data-act="edge" data-v="' + i + '">' + e[0] + '</button>';
+      }).join('') + '</div>';
     html += '<h3>Sound</h3><div class="card">' +
       '<div class="field"><span>Sound effects</span><input type="checkbox" id="sSound"' + (state.sound ? ' checked' : '') + '></div>' +
       '<div class="field"><span>Spoken cheers ("Next, brush teeth!")</span><input type="checkbox" id="sVoice"' + (state.voice ? ' checked' : '') + '></div></div>';
@@ -1060,6 +1072,7 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
     }
     if (act === 'today') { settingsFromCheckin = false; openCheckinEdit(); return; }
     if (act === 'newpin') { askPin(null, '', true); return; }
+    if (act === 'edge') { state.edge = +b.getAttribute('data-v'); applyEdge(); save(); renderSettings(); return; }
     if (act === 'kid') state.active = b.getAttribute('data-id');
     else if (act === 'addkid') { var nk = newKid(); state.kids.push(nk); state.active = nk.id; }
     else if (act === 'up' && i > 0) { tmp = k.steps[i - 1]; k.steps[i - 1] = k.steps[i]; k.steps[i] = tmp; }
