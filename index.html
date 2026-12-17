@@ -117,6 +117,38 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 
 /* tiles */
 .tiles { flex: 1; min-height: 0; display: grid; grid-gap: 2.6vmin; }
+
+/* split screen: one half per kid */
+.halves { flex: 1; min-height: 0; display: flex; }
+.half { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 2vmin; border-radius: 4vmin; background: rgba(255,255,255,.35); }
+.half + .half { margin-left: 2.6vmin; }
+@media (orientation: portrait) { .halves { flex-direction: column; } .half + .half { margin-left: 0; margin-top: 2.6vmin; } }
+.shead { flex: none; display: flex; align-items: center; margin-bottom: 1.6vmin; padding: 0; border: none; background: transparent;
+  font-size: 6vmin; font-weight: 800; text-align: left; }
+.shead .av { width: 11vmin; height: 11vmin; }
+.shead .sname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shead .prog { margin-left: auto; padding-left: 2vmin; font-size: 4.2vmin; color: #5b6380; }
+.half .goldbar { height: 8vmin; margin-bottom: 2vmin; }
+.half .goldbar .medal { width: 7vmin; height: 7vmin; }
+.half .goldbar .txt { font-size: 3.8vmin; }
+.stile .art { width: 55%; }
+.stile .label { font-size: 5.6vmin; }
+.strip { flex: none; display: flex; justify-content: center; margin-top: 2.2vmin; }
+.strip .dot { flex: none; display: flex; align-items: center; justify-content: center; width: 8vmin; height: 8vmin; margin: 0 .6vmin;
+  border-radius: 2vmin; background: rgba(255,255,255,.7); font-size: 5vmin; line-height: 1; }
+.strip .dot svg { width: 80%; height: 80%; }
+.strip .dot.later svg { opacity: .45; }
+.strip .dot.cur { background: #fff; box-shadow: 0 0 0 .6vmin #ffc83d; }
+.strip .dot.done { background: #dcf7e8; color: #34c77b; }
+.strip .dot.just { animation: stickerIn .8s cubic-bezier(.2,1.6,.4,1) both; }
+.sstartwrap, .sdone { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.sready { margin-bottom: 3vmin; font-size: 4.6vmin; color: #4b5070; }
+.sstart { padding: 2.5vmin 7vmin; font-size: 6.4vmin; }
+.sdone { font-size: 6vmin; font-weight: 800; }
+.smedal { width: 24vmin; height: 24vmin; animation: medalIn 1.5s cubic-bezier(.2,1.3,.4,1) both; }
+.smedal svg { width: 100%; height: 100%; }
+.sbig { font-size: 16vmin; line-height: 1.1; }
+.sst { margin-top: 2vmin; font-size: 6vmin; word-break: break-all; }
 .tile { position: relative; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2vmin;
   border: none; border-radius: 4vmin; background: #fff; box-shadow: 0 1.2vmin 0 rgba(43,45,66,.15); transition: -webkit-transform .15s; transition: transform .15s; }
 .tile:active { -webkit-transform: scale(.96); transform: scale(.96); }
@@ -225,6 +257,7 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 
 <section id="start" class="screen">
   <div class="top"><div class="spacer"></div>
+    <button class="iconbtn" id="splitBtn1" aria-label="Both kids side by side">👭</button>
     <button class="iconbtn" id="bookBtn1" aria-label="Sticker book">📒</button>
     <button class="iconbtn" id="gear1" aria-label="Grown-up settings">⚙️</button>
   </div>
@@ -238,11 +271,23 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
     <button class="iconbtn" id="switchBtn" aria-label="Switch child">👋</button>
     <div class="clock" id="clock"></div>
     <button class="iconbtn" id="restartBtn" aria-label="Restart this checklist">🔄</button>
+    <button class="iconbtn" id="splitBtn2" aria-label="Both kids side by side">👭</button>
     <button class="iconbtn" id="bookBtn2" aria-label="Sticker book">📒</button>
     <button class="iconbtn" id="gear2" aria-label="Grown-up settings">⚙️</button>
   </div>
   <div class="goldbar" id="goldbar"><div class="fill" id="goldfill"></div><div class="medal" id="goldmedal"></div><div class="txt" id="goldtxt"></div></div>
   <div class="tiles" id="tiles"></div>
+</section>
+
+<section id="split" class="screen">
+  <div class="top">
+    <h1>Our morning</h1>
+    <div class="clock" id="clock2"></div>
+    <button class="iconbtn" id="listBtn" aria-label="One kid at a time">📋</button>
+    <button class="iconbtn" id="bookBtn3" aria-label="Sticker book">📒</button>
+    <button class="iconbtn" id="gear3" aria-label="Grown-up settings">⚙️</button>
+  </div>
+  <div class="halves" id="halves"></div>
 </section>
 
 <section id="book" class="screen">
@@ -436,7 +481,112 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
     document.documentElement.style.setProperty('--edge', e[1] + 'vmin');
   }
   applyEdge();
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} pushSoon(); }
+
+  // ---------- sync through a Google Sheet (optional) ----------
+  // Each synced piece is one row in the Sheet: kids, passcode, today's goals, and one row per kid per day.
+  // The Sheet stamps every write with its own clock, and the newest write of a row wins.
+  // Sound, voice, screen spacing and split view stay on each device.
+  var SYNC_KEY = 'morningStars.sync.v1';
+  var sync = (function () {
+    try { var s = JSON.parse(localStorage.getItem(SYNC_KEY)); if (s && typeof s === 'object') return s; } catch (e) {}
+    return { url: '', snap: {}, since: 0, last: 0, err: '' };
+  })();
+  sync.snap = sync.snap || {};
+  var syncBusy = false, pushTimer = null;
+  function saveSync() { try { localStorage.setItem(SYNC_KEY, JSON.stringify(sync)); } catch (e) {} }
+  function syncDocs() {
+    var docs = { kids: JSON.stringify(state.kids), pin: JSON.stringify(state.pin || null), checkin: JSON.stringify(state.checkin || null) };
+    state.kids.forEach(function (k) {
+      var all = state.days[k.id] || {};
+      Object.keys(all).forEach(function (dk) { docs['day:' + k.id + ':' + dk] = JSON.stringify(all[dk]); });
+    });
+    return docs;
+  }
+  function syncChanges() {
+    var docs = syncDocs(), rows = [];
+    Object.keys(docs).forEach(function (k) { if (docs[k] !== sync.snap[k]) rows.push({ key: k, json: docs[k] }); });
+    Object.keys(sync.snap).forEach(function (k) { if (!(k in docs) && sync.snap[k] !== null) rows.push({ key: k, json: null }); });
+    return rows;
+  }
+  function pushSoon() {
+    if (!sync || !sync.url) return;
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(function () { syncNow(false, true); }, 1500);
+  }
+  function syncFetch(opts, query) {
+    return fetch(sync.url + (query || ''), opts).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function (res) {
+      if (!res || !res.ok) throw new Error((res && res.error) || 'The Sheet said no');
+      return res;
+    });
+  }
+  function syncPull(adoptAll) {
+    return syncFetch({ method: 'GET' }, '?since=' + (adoptAll ? 0 : (sync.since || 0))).then(function (res) {
+      var dirty = {}, changed = false;
+      if (!adoptAll) syncChanges().forEach(function (r) { dirty[r.key] = true; });
+      (res.rows || []).forEach(function (row) {
+        if (row.updated > (sync.since || 0)) sync.since = row.updated;
+        if (dirty[row.key]) return;
+        applyRow(row.key, row.json);
+        sync.snap[row.key] = row.json;
+        changed = true;
+      });
+      if (changed) {
+        try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+        if (screen === 'main' || screen === 'split' || screen === 'start' || screen === 'book') home(screen === 'start');
+        else if (screen === 'checkin' && !checkedIn() && !$('pin').className) renderCheckinWait();
+        else if (screen === 'checkin' && checkedIn() && !document.querySelector('.cicard')) home();
+      }
+      return (res.rows || []).length;
+    });
+  }
+  function applyRow(key, json) {
+    var v = json === null || json === '' ? null : JSON.parse(json);
+    if (key === 'kids') { if (v && v.length) state.kids = v; }
+    else if (key === 'pin') state.pin = v;
+    else if (key === 'checkin') state.checkin = v;
+    else if (key.indexOf('day:') === 0) {
+      var p = key.split(':'), kidId = p[1], dk = p[2];
+      if (!state.days[kidId]) state.days[kidId] = {};
+      if (v) state.days[kidId][dk] = v; else delete state.days[kidId][dk];
+    }
+  }
+  function syncPush() {
+    var rows = syncChanges();
+    if (!rows.length) return Promise.resolve();
+    return syncFetch({ method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ rows: rows }) })
+      .then(function () { rows.forEach(function (r) { sync.snap[r.key] = r.json; }); });
+  }
+  function syncNow(adoptAll, pushOnly) {
+    if (!sync.url) return Promise.resolve();
+    if (syncBusy) { pushSoon(); return Promise.resolve(); }
+    syncBusy = true;
+    return (pushOnly ? Promise.resolve() : syncPull(adoptAll)).then(function () { return syncPush(); }).then(function () {
+      sync.last = Date.now(); sync.err = '';
+    }, function (e) {
+      sync.err = (e && e.message) || 'Couldn\u2019t reach the Sheet';
+    }).then(function () {
+      syncBusy = false; saveSync();
+      if (screen === 'settings' && $('syncStatus')) $('syncStatus').textContent = syncStatusText();
+    });
+  }
+  function syncStatusText() {
+    if (!sync.url) return 'Not connected. Stickers are saved only on this device.';
+    if (sync.err) return 'Couldn\u2019t sync: ' + sync.err + '. It will keep trying.';
+    if (!sync.last) return 'Connecting\u2026';
+    return 'Connected. Last synced at ' + fmtClock(sync.last) + '.';
+  }
+  function syncConnect(url) {
+    sync = { url: url, snap: {}, since: 0, last: 0, err: '' };
+    saveSync();
+    return syncNow(true);
+  }
+  // Other devices' changes are fetched hourly and whenever the app comes back on screen; this device's changes upload right away.
+  setInterval(function () { syncNow(); }, 60 * MIN);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) syncNow(); });
 
   function kid() {
     for (var i = 0; i < state.kids.length; i++) if (state.kids[i].id === state.active) return state.kids[i];
@@ -461,24 +611,24 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
     if (checkedIn() && ci.leave && ci.leave[k.id]) return ci.leave[k.id];
     return k.leave;
   }
-  function dayLeave(day) { return day.leave || kid().leave; }
+  function dayLeave(day, k) { return day.leave || (k || kid()).leave; }
   function addMin(hhmm, d) {
     var p = hhmm.split(':'), t = Math.max(0, Math.min(1439, (+p[0]) * 60 + (+p[1]) + d));
     return pad(Math.floor(t / 60)) + ':' + pad(t % 60);
   }
-  function goldDeadline(day) { return atTime(day.start, dayLeave(day)); }
+  function goldDeadline(day, k) { return atTime(day.start, dayLeave(day, k)); }
   // Each step's minutes are its share of the time between Start and the out-the-door time.
-  function stepBudget(day, s) {
+  function stepBudget(day, s, k) {
     var sum = 0;
-    kid().steps.forEach(function (x) { sum += x.minutes; });
-    var avail = goldDeadline(day) - day.start;
+    (k || kid()).steps.forEach(function (x) { sum += x.minutes; });
+    var avail = goldDeadline(day, k) - day.start;
     if (avail <= 0 || !sum) return s.minutes * MIN;
     return avail * s.minutes / sum;
   }
   function fmtMins(ms) { return Math.max(1, Math.round(ms / MIN)) + ' min'; }
   function startBy(k) { var sum = 0; k.steps.forEach(function (x) { sum += x.minutes; }); return fmtHHMM(addMin(k.leave, -sum)); }
   function lastAt(day) { var t = day.start; for (var id in day.done) if (day.done[id].at > t) t = day.done[id].at; return t; }
-  function nextStep(day) { var s = kid().steps; for (var i = 0; i < s.length; i++) if (!day.done[s[i].id]) return s[i]; return null; }
+  function nextStep(day, k) { var s = (k || kid()).steps; for (var i = 0; i < s.length; i++) if (!day.done[s[i].id]) return s[i]; return null; }
   function stickersOf(day) {
     return Object.keys(day.done).map(function (id) { return day.done[id]; })
       .sort(function (a, b) { return a.at - b.at; })
@@ -658,12 +808,13 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
   var screen = '';
   function show(name) {
     screen = name;
-    ['start', 'main', 'book', 'settings', 'checkin'].forEach(function (n) {
+    ['start', 'main', 'split', 'book', 'settings', 'checkin'].forEach(function (n) {
       $(n).className = 'screen' + (n === 'settings' || n === 'checkin' ? ' scroll' : '') + (n === name ? ' active' : '');
     });
   }
   function home(picker) {
     if (!checkedIn()) { show('checkin'); renderCheckinWait(); return; }
+    if (state.split && state.kids.length > 1 && !picker) { show('split'); renderSplit(); return; }
     var day = today(false);
     if (!picker && day && day.start) { show('main'); renderMain(); }
     else { show('start'); renderStart(); }
@@ -671,6 +822,7 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 
   function renderStart() {
     var k = kid(), day = today(false), html = '<div class="sun">' + SUN + '</div>';
+    $('splitBtn1').style.display = state.kids.length > 1 ? '' : 'none';
     if (state.kids.length > 1) {
       html += '<div class="kidpick">' + state.kids.map(function (c) {
         return '<button data-kid="' + c.id + '" class="' + (c.id === k.id ? 'on' : '') + '">' + avatarHtml(c) + esc(kidLabel(c)) + '</button>';
@@ -707,10 +859,59 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
     var day = today(true);
     day.start = now(); day.done = {}; day.finished = null; day.gold = false; day.leave = todaysLeave(k);
     save();
-    show('main'); renderMain();
+    if (screen !== 'split') show('main');
+    refresh();
     playNotes([[523.25, 0, .15], [659.25, .12, .15], [783.99, .24, .3]], 'triangle', .2);
-    say("Let's go! First, " + stepLabel(nextStep(day)).toLowerCase() + '.');
+    say("Let's go" + (state.kids.length > 1 && k.name ? ', ' + k.name : '') + '! First, ' + stepLabel(nextStep(day)).toLowerCase() + '.');
   }
+
+  function refresh(justId) { if (screen === 'split') renderSplit(justId); else renderMain(justId); }
+
+  function renderSplit(justId) {
+    var key = dateKey(now()), html = '';
+    state.kids.forEach(function (k) {
+      var d = daysOf(k)[key], doneN = 0;
+      if (d) k.steps.forEach(function (s) { if (d.done[s.id]) doneN++; });
+      html += '<div class="half"><button class="shead" data-act="list" data-kid="' + k.id + '">' + avatarHtml(k) +
+        '<span class="sname">' + esc(kidLabel(k)) + '</span>' + (d && d.start ? '<span class="prog">' + doneN + '/' + k.steps.length + '</span>' : '') + '</button>';
+      if (!d || !d.start) {
+        html += '<div class="sstartwrap"><div class="sready">Get ready by ' + fmtHHMM(todaysLeave(k)) + '</div>' +
+          '<button class="bigbtn sstart" data-act="start" data-kid="' + k.id + '">Start</button></div>';
+      } else if (d.finished) {
+        html += '<div class="sdone">' + (d.gold ? '<div class="smedal">' + MEDAL + '</div>Gold sticker!' : '<div class="sbig">\u2705</div>All done!') +
+          '<div class="sst">' + stickersOf(d).join('') + '</div></div>';
+      } else {
+        var nx = nextStep(d, k);
+        html += '<div class="goldbar" data-kid="' + k.id + '"><div class="fill"></div><div class="medal">' + MEDAL + '</div><div class="txt"></div></div>' +
+          '<button class="tile next stile" data-act="step" data-kid="' + k.id + '" data-step="' + nx.id + '">' +
+          '<div class="art">' + (ART[nx.art] || ART.star) + '</div><div class="label">' + esc(stepLabel(nx)) + '</div>' +
+          '<div class="chip" data-chip="' + k.id + '"></div></button><div class="strip">' + k.steps.map(function (s) {
+            var dn = d.done[s.id];
+            return '<span class="dot' + (dn ? ' done' : s.id === nx.id ? ' cur' : ' later') + (s.id === justId ? ' just' : '') + '">' +
+              (dn ? (dn.sticker || '\u2714\uFE0E') : ART[s.art] || ART.star) + '</span>';
+          }).join('') + '</div>';
+      }
+      html += '</div>';
+    });
+    $('halves').innerHTML = html;
+    updateTimers();
+  }
+  $('halves').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-act]') : null;
+    if (!b) return;
+    var act = b.getAttribute('data-act'), id = b.getAttribute('data-kid');
+    state.active = id; save();
+    if (act === 'start') startMorning();
+    else if (act === 'list') { state.split = false; save(); switchKid(id); }
+    else if (act === 'step') {
+      var sid = b.getAttribute('data-step'), steps = kid().steps;
+      for (var i = 0; i < steps.length; i++) if (steps[i].id === sid) completeStep(steps[i], b);
+    }
+  });
+  function goSplit() { state.split = true; save(); show('split'); renderSplit(); }
+  $('splitBtn1').addEventListener('click', goSplit);
+  $('splitBtn2').addEventListener('click', goSplit);
+  $('listBtn').addEventListener('click', function () { state.split = false; save(); home(); });
 
   function renderMain(justId) {
     var k = kid(), day = today(false);
@@ -718,6 +919,7 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
     $('title').textContent = k.name ? k.name + '\u2019s morning' : 'My morning';
     var multi = state.kids.length > 1, todayKey = dateKey(now());
     $('switchBtn').style.display = 'none';
+    $('splitBtn2').style.display = multi ? '' : 'none';
     $('title').style.display = multi ? 'none' : '';
     $('kidtabs').style.display = multi ? '' : 'none';
     if (multi) {
@@ -757,8 +959,41 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
     updateTimers();
   }
 
+  function fillBar(bar, k, day) {
+    var fill = bar.querySelector('.fill'), txt = bar.querySelector('.txt');
+    var dl = goldDeadline(day, k), left = dl - now(), span = Math.max(1, dl - day.start);
+    if (left > 0) {
+      bar.className = 'goldbar' + (left < 5 * MIN ? ' urgent' : '');
+      fill.style.width = (Math.min(1, left / span) * 100).toFixed(2) + '%';
+      txt.textContent = 'Gold sticker: ' + fmtDur(left) + ' left';
+    } else {
+      bar.className = 'goldbar missed';
+      fill.style.width = '0%';
+      txt.textContent = 'Keep going, you can do it!';
+    }
+  }
+  function fillChip(chip, k, day) {
+    var nx = nextStep(day, k);
+    if (!chip || !nx) return;
+    var rem = stepBudget(day, nx, k) - (now() - lastAt(day));
+    chip.className = 'chip' + (rem > 0 ? '' : ' late');
+    chip.textContent = rem > 0 ? '\u2B50 ' + fmtDur(rem) : 'Keep going!';
+  }
+
   function updateTimers() {
     $('clock').textContent = fmtClock(now());
+    $('clock2').textContent = fmtClock(now());
+    if (screen === 'split') {
+      var key = dateKey(now());
+      state.kids.forEach(function (c) {
+        var d = daysOf(c)[key];
+        if (!d || !d.start || d.finished) return;
+        var bar = document.querySelector('.goldbar[data-kid="' + c.id + '"]');
+        if (bar) fillBar(bar, c, d);
+        fillChip(document.querySelector('.chip[data-chip="' + c.id + '"]'), c, d);
+      });
+      return;
+    }
     if (screen !== 'main') return;
     var k = kid(), day = today(false);
     if (!day || !day.start) return;
@@ -770,25 +1005,9 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
       txt.textContent = day.gold ? 'Gold sticker day! See you tomorrow' : 'All done! ' + c + ' sticker' + (c === 1 ? '' : 's') + ' today';
       return;
     }
-    var dl = goldDeadline(day), left = dl - now(), span = Math.max(1, dl - day.start);
-    if (left > 0) {
-      bar.className = 'goldbar' + (left < 5 * MIN ? ' urgent' : '');
-      fill.style.width = (Math.min(1, left / span) * 100).toFixed(2) + '%';
-      txt.textContent = 'Gold sticker: ' + fmtDur(left) + ' left';
-    } else {
-      bar.className = 'goldbar missed';
-      fill.style.width = '0%';
-      txt.textContent = 'Keep going, you can do it!';
-    }
+    fillBar(bar, k, day);
     var nx = nextStep(day);
-    if (nx) {
-      var chip = document.querySelector('.chip[data-step="' + nx.id + '"]');
-      if (chip) {
-        var rem = stepBudget(day, nx) - (now() - lastAt(day));
-        chip.className = 'chip' + (rem > 0 ? '' : ' late');
-        chip.textContent = rem > 0 ? '\u2B50 ' + fmtDur(rem) : 'Keep going!';
-      }
-    }
+    if (nx) fillChip(document.querySelector('#tiles .chip[data-step="' + nx.id + '"]'), k, day);
   }
 
   var CHEERS = ['Awesome!', 'Super speedy!', 'Way to go!', 'Woo hoo!', 'High five!', 'You rock!'];
@@ -804,13 +1023,14 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
     if (finished) { day.finished = t; day.gold = t <= goldDeadline(day); }
     save();
     var r = el.getBoundingClientRect();
-    renderMain(s.id);
+    refresh(s.id);
     burst(r.left + r.width / 2, r.top + r.height / 2, earned);
     if (earned) chimeStar(); else chimeDone();
     if (finished) { setTimeout(party, 800); return; }
     var nx = nextStep(day), cheer = earned ? pick(CHEERS) : pick(NICE);
+    var who = state.kids.length > 1 && kid().name ? kid().name + ', ' : '';
     toast(earned ? cheer + ' You got a ' + sticker + ' sticker!' : cheer + ' Next: ' + stepLabel(nx));
-    say(cheer + (earned ? ' You got a sticker!' : '') + ' Next, ' + stepLabel(nx).toLowerCase() + '.');
+    say(who + cheer + (earned ? ' You got a sticker!' : '') + ' Next, ' + stepLabel(nx).toLowerCase() + '.');
   }
 
   function undoStep(s) {
@@ -818,7 +1038,7 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
     if (!day || !day.done[s.id]) return;
     delete day.done[s.id];
     day.finished = null; day.gold = false;
-    save(); renderMain();
+    save(); refresh();
   }
 
   function party() {
@@ -852,7 +1072,7 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
   $('party').addEventListener('click', function (e) {
     if (e.target.id !== 'pclose') return;
     $('party').className = '';
-    renderMain();
+    refresh();
   });
 
   // ---------- sticker book ----------
@@ -1080,6 +1300,13 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
       EDGES.map(function (e, i) {
         return '<button class="sbtn' + (i === edge ? ' on' : '') + '" data-act="edge" data-v="' + i + '">' + e[0] + '</button>';
       }).join('') + '</div>';
+    html += '<h3>Sync between devices</h3><div class="card"><p class="note">Paste the web app link from your Google Sheet\u2019s script here, on every device. ' +
+      'Kids, steps, the passcode, today\u2019s goals and stickers sync. Keep the link private: anyone with it can change the stickers.</p>' +
+      '<div class="field"><input type="text" id="sSyncUrl" style="width:100%" autocomplete="off" autocapitalize="off" spellcheck="false" ' +
+      'placeholder="https://script.google.com/macros/s/\u2026/exec" value="' + esc(sync.url) + '"></div>' +
+      '<p class="note" id="syncStatus">' + esc(syncStatusText()) + '</p>' +
+      '<button class="sbtn primary" data-act="syncconnect">' + (sync.url ? 'Save link' : 'Connect') + '</button>' +
+      (sync.url ? '<button class="sbtn" data-act="syncnow">Sync now</button><button class="sbtn danger" data-act="syncoff">Stop syncing</button>' : '') + '</div>';
     html += '<h3>Sound</h3><div class="card">' +
       '<div class="field"><span>Sound effects</span><input type="checkbox" id="sSound"' + (state.sound ? ' checked' : '') + '></div>' +
       '<div class="field"><span>Spoken cheers ("Next, brush teeth!")</span><input type="checkbox" id="sVoice"' + (state.voice ? ' checked' : '') + '></div></div>';
@@ -1123,6 +1350,19 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
     if (act === 'today') { settingsFromCheckin = false; openCheckinEdit(); return; }
     if (act === 'newpin') { askPin(null, '', true); return; }
     if (act === 'avatar') { kid().avatar = b.getAttribute('data-v'); save(); renderSettings(); return; }
+    if (act === 'syncconnect') {
+      var u = ($('sSyncUrl').value || '').replace(/\s+/g, '');
+      if (!/^(https:\/\/script\.google\.com\/.+|http:\/\/127\.0\.0\.1:\d+)\/exec$/.test(u)) { toast('That doesn\u2019t look like the web app link (it ends in /exec)'); return; }
+      if (u !== sync.url && !window.confirm('Connect to this Sheet? If it already has kids and stickers from another device, this device will switch to those.')) return;
+      $('syncStatus').textContent = 'Connecting\u2026';
+      (u === sync.url ? syncNow() : syncConnect(u)).then(function () { if (screen === 'settings') renderSettings(); });
+      return;
+    }
+    if (act === 'syncnow') { $('syncStatus').textContent = 'Syncing\u2026'; syncNow(); return; }
+    if (act === 'syncoff') {
+      if (!window.confirm('Stop syncing on this device? Everything stays on this device.')) return;
+      sync = { url: '', snap: {}, since: 0, last: 0, err: '' }; saveSync(); renderSettings(); return;
+    }
     if (act === 'edge') { state.edge = +b.getAttribute('data-v'); applyEdge(); save(); renderSettings(); return; }
     if (act === 'kid') state.active = b.getAttribute('data-id');
     else if (act === 'addkid') { var nk = newKid(); state.kids.push(nk); state.active = nk.id; }
@@ -1143,11 +1383,12 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
   var lastKey = dateKey(now());
   setInterval(function () {
     var key = dateKey(now());
-    if (key !== lastKey) { lastKey = key; if (screen === 'main' || screen === 'start') home(); }
+    if (key !== lastKey) { lastKey = key; if (screen === 'main' || screen === 'start' || screen === 'split') home(); }
     updateTimers();
   }, 1000);
-  window.addEventListener('resize', function () { if (screen === 'main') renderMain(); if (running) sizeCanvas(); });
+  window.addEventListener('resize', function () { if (screen === 'main') renderMain(); if (screen === 'split') renderSplit(); if (running) sizeCanvas(); });
   home();
+  syncNow();
 })();
 </script>
 </body>

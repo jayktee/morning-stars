@@ -33,6 +33,9 @@ You can change today's times later from ⚙️ › Change today's times.
   with how many steps they've done. Tap a tab to switch. Each kid's timers keep running while the other is on screen.
 - To undo a finished step, tap the ↩ button on it (or press and hold the step for 1.5 seconds), then enter the passcode.
 - To restart a kid's whole checklist for today, tap 🔄 next to the clock and enter the passcode. That kid's stickers for today are cleared.
+- With two kids, tap 👭 to see both side by side. Each half shows that kid's current step, timers and a Start button.
+  Tap 📋 to go back to one kid at a time, or tap a kid's name to open her full list.
+- To keep stickers the same on several devices, see [SYNC.md](SYNC.md).
 - Each kid has a picture on their tab, so kids who can't read yet can find theirs. Change it in ⚙️ under the kid's name.
 - To start the sticker book over, go to ⚙️, pick the kid, and tap **Erase [name]'s sticker book**.
 - The sticker book (📒) shows every day's stickers and gold days by month.
