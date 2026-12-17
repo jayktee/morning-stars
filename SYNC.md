@@ -1,6 +1,7 @@
 # Syncing between devices with a Google Sheet
 
 This keeps kids, steps, the passcode, today's goals and every sticker the same on all your devices.
+Each family makes its own Sheet and gets its own link, so friends can use the same app with their own stickers.
 The data lives in a Google Sheet that only you own. The devices don't sign in to anything. They use a private link
 that you paste into each one.
 
@@ -29,8 +30,8 @@ Any device connected after that switches to the kids and stickers already in the
 ## How it behaves
 
 - Changes on a device upload a couple of seconds after they happen.
-- Each device checks for other devices' changes once an hour, and whenever the app is opened or comes back on screen.
-  Tap **Sync now** in settings to check right away.
+- Each device picks up other devices' changes once a day, when a grown-up unlocks the morning goals pop-up.
+  Tap **Sync now** in settings to pick them up at any other time.
 - If two devices change the same kid's same day before syncing, the one that uploads last wins.
 - Sound, spoken cheers, screen spacing and the side-by-side view stay separate on each device.
 - If the internet is down, the app keeps working and catches up later. Settings shows when it last synced.

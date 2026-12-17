@@ -584,9 +584,15 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
     saveSync();
     return syncNow(true);
   }
-  // Other devices' changes are fetched hourly and whenever the app comes back on screen; this device's changes upload right away.
-  setInterval(function () { syncNow(); }, 60 * MIN);
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) syncNow(); });
+  // Other devices' changes are fetched once a day, when a grown-up unlocks the morning goals pop-up (or on "Sync now").
+  // This device's changes upload a moment after they happen.
+  function syncForMorning() {
+    if (!sync.url) return Promise.resolve();
+    return new Promise(function (resolve) {
+      var t = setTimeout(resolve, 8000);
+      syncNow().then(function () { clearTimeout(t); resolve(); });
+    });
+  }
 
   function kid() {
     for (var i = 0; i < state.kids.length; i++) if (state.kids[i].id === state.active) return state.kids[i];
@@ -1234,7 +1240,11 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
   $('ciBody').addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('button') : null, act = b && b.getAttribute('data-act');
     if (!act) return;
-    if (act === 'unlock') askPin(openCheckinEdit, 'Set up today');
+    if (act === 'unlock') askPin(function () {
+      if (!sync.url) { openCheckinEdit(); return; }
+      $('ciBody').innerHTML = '<div class="ciwait"><div class="sun">' + SUN + '</div><h2>Getting the latest stickers\u2026</h2></div>';
+      syncForMorning().then(function () { openCheckinEdit(); });
+    }, 'Set up today');
     else if (act === 'go') commitCheckin();
     else if (act === 'ciaddkid') {
       var nk = newKid(); state.kids.push(nk); ciDraft[nk.id] = nk.leave; save(); renderCheckinEdit();
@@ -1388,7 +1398,6 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
   }, 1000);
   window.addEventListener('resize', function () { if (screen === 'main') renderMain(); if (screen === 'split') renderSplit(); if (running) sizeCanvas(); });
   home();
-  syncNow();
 })();
 </script>
 </body>
