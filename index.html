@@ -873,7 +873,7 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
     if (screen !== 'split') show('main');
     refresh();
     playNotes([[523.25, 0, .15], [659.25, .12, .15], [783.99, .24, .3]], 'triangle', .2);
-    say("Let's go" + (state.kids.length > 1 && k.name ? ', ' + k.name : '') + '! First, ' + stepLabel(nextStep(day)).toLowerCase() + '.');
+    say((k.name ? k.name + ", let's go!" : "Let's go!") + ' First, ' + stepLabel(nextStep(day)).toLowerCase() + '.');
   }
 
   function refresh(justId) { if (screen === 'split') renderSplit(justId); else renderMain(justId); }
@@ -1024,7 +1024,7 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
   var CHEERS = ['Awesome!', 'Super speedy!', 'Way to go!', 'Woo hoo!', 'High five!', 'You rock!'];
   var NICE = ['Nice job!', 'Great work!', 'You did it!'];
   function completeStep(s, el) {
-    var day = today(false);
+    var k = kid(), day = today(false);
     if (!day || !day.start || day.finished || day.done[s.id]) return;
     var t = now();
     var earned = (t - lastAt(day)) <= stepBudget(day, s);
@@ -1037,11 +1037,11 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
     refresh(s.id);
     burst(r.left + r.width / 2, r.top + r.height / 2, earned);
     if (earned) chimeStar(); else chimeDone();
-    if (finished) { setTimeout(party, 800); return; }
+    if (finished) { setTimeout(function () { party(k); }, 800); return; }
     var nx = nextStep(day), cheer = earned ? pick(CHEERS) : pick(NICE);
-    var who = state.kids.length > 1 && kid().name ? kid().name + ', ' : '';
+    var who = k.name ? k.name + ', ' : '';
     toast(earned ? cheer + ' You got a ' + sticker + ' sticker!' : cheer + ' Next: ' + stepLabel(nx));
-    say(who + cheer + (earned ? ' You got a sticker!' : '') + ' Next, ' + stepLabel(nx).toLowerCase() + '.');
+    say(who + (who ? cheer.charAt(0).toLowerCase() + cheer.slice(1) : cheer) + (earned ? ' You got a sticker!' : '') + ' Next, ' + stepLabel(nx).toLowerCase() + '.');
   }
 
   function undoStep(s) {
@@ -1052,9 +1052,14 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
     save(); refresh();
   }
 
-  function party() {
-    var k = kid(), day = today(false);
+  // Each finish celebrates the kid who finished, even if the other kid taps before it shows.
+  // If both finish close together, the second celebration waits for the first one's "Yay!".
+  var partyQueue = [], partyOn = false;
+  function party(k) {
+    if (partyOn) { partyQueue.push(k); return; }
+    var day = daysOf(k)[dateKey(now())];
     if (!day) return;
+    partyOn = true;
     var title = ('You did it' + (k.name ? ', ' + k.name : '') + '!').toUpperCase();
     var letters = Array.from(title).map(function (c, i) {
       return c === ' ' ? ' ' : '<span style="animation-delay:' + (i * 0.06).toFixed(2) + 's">' + esc(c) + '</span>';
@@ -1065,7 +1070,7 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
         '<div class="psub">GOLD STICKER DAY!</div>';
     } else {
       html += '<div class="psub">All ready to go!</div><div class="phint">Next time, try to be ready by ' +
-        fmtHHMM(dayLeave(day)) + ' for a gold sticker.</div>';
+        fmtHHMM(dayLeave(day, k)) + ' for a gold sticker.</div>';
     }
     if (sts.length) {
       html += '<div class="pstickers">' + sts.map(function (s, i) {
@@ -1077,13 +1082,15 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
     $('party').className = 'show' + (day.gold ? ' gold' : '');
     confettiRun(day.gold ? 8000 : 5000, day.gold);
     fanfare(day.gold);
-    say('You did it' + (k.name ? ', ' + k.name : '') + '! ' + (day.gold ? 'You got a gold sticker today!' : 'You are all ready to go!'));
+    say((k.name ? k.name + ', you' : 'You') + ' did it! ' + (day.gold ? 'You got a gold sticker today!' : 'You are all ready to go!'));
     setTimeout(function () { var b = $('pclose'); if (b) b.style.visibility = 'visible'; }, 2000);
   }
   $('party').addEventListener('click', function (e) {
     if (e.target.id !== 'pclose') return;
     $('party').className = '';
+    partyOn = false;
     refresh();
+    if (partyQueue.length) { var nk = partyQueue.shift(); setTimeout(function () { party(nk); }, 400); }
   });
 
   // ---------- sticker book ----------
