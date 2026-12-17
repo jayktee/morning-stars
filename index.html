@@ -573,6 +573,11 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
       if (screen === 'settings' && $('syncStatus')) $('syncStatus').textContent = syncStatusText();
     });
   }
+  var scriptText = '';
+  function loadScriptText() {
+    if (scriptText || !window.fetch) return;
+    fetch('sync/Code.gs').then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) { scriptText = t; }, function () {});
+  }
   function syncStatusText() {
     if (!sync.url) return 'Not connected. Stickers are saved only on this device.';
     if (sync.err) return 'Couldn\u2019t sync: ' + sync.err + '. It will keep trying.';
@@ -1310,8 +1315,14 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
       EDGES.map(function (e, i) {
         return '<button class="sbtn' + (i === edge ? ' on' : '') + '" data-act="edge" data-v="' + i + '">' + e[0] + '</button>';
       }).join('') + '</div>';
-    html += '<h3>Sync between devices</h3><div class="card"><p class="note">Paste the web app link from your Google Sheet\u2019s script here, on every device. ' +
-      'Kids, steps, the passcode, today\u2019s goals and stickers sync. Keep the link private: anyone with it can change the stickers.</p>' +
+    loadScriptText();
+    html += '<h3>Sync between devices</h3><div class="card"><p class="note"><b>To set up (once, on a computer):</b> make a new Google Sheet, open Extensions \u203a Apps Script, ' +
+      'and paste in the script from the button below. Then choose Deploy \u203a New deployment \u203a Web app, with Execute as: Me and Who has access: Anyone. ' +
+      'Google will warn that the app isn\u2019t verified, because you made it yourself: choose Advanced, then Go to the project.</p>' +
+      '<button class="sbtn" data-act="copyscript">Copy the script</button>' +
+      '<textarea id="scriptBox" readonly style="display:none;width:100%;height:160px;margin:8px 0;font:12px Menlo,monospace"></textarea>' +
+      '<p class="note" style="margin-top:12px">Then paste the web app link (it ends in /exec) here, on every device. Kids, steps, the passcode, today\u2019s goals and stickers sync. ' +
+      'Keep the link private: anyone with it can change the stickers.</p>' +
       '<div class="field"><input type="text" id="sSyncUrl" style="width:100%" autocomplete="off" autocapitalize="off" spellcheck="false" ' +
       'placeholder="https://script.google.com/macros/s/\u2026/exec" value="' + esc(sync.url) + '"></div>' +
       '<p class="note" id="syncStatus">' + esc(syncStatusText()) + '</p>' +
@@ -1366,6 +1377,16 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
       if (u !== sync.url && !window.confirm('Connect to this Sheet? If it already has kids and stickers from another device, this device will switch to those.')) return;
       $('syncStatus').textContent = 'Connecting\u2026';
       (u === sync.url ? syncNow() : syncConnect(u)).then(function () { if (screen === 'settings') renderSettings(); });
+      return;
+    }
+    if (act === 'copyscript') {
+      var box = $('scriptBox');
+      if (!scriptText) { toast('Still loading the script. Try again in a second.'); loadScriptText(); return; }
+      box.value = scriptText; box.style.display = '';
+      box.focus(); box.setSelectionRange(0, scriptText.length);
+      var copied = false;
+      try { copied = document.execCommand('copy'); } catch (err) {}
+      toast(copied ? 'Script copied. Paste it into Apps Script.' : 'Select all the text in the box and copy it.');
       return;
     }
     if (act === 'syncnow') { $('syncStatus').textContent = 'Syncing\u2026'; syncNow(); return; }
