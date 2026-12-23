@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, shrink-to-fit=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Morning Stars">
@@ -25,7 +25,7 @@ body {
 button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
 
 :root { --edge: 4.5vmin; }
-.screen { position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none; flex-direction: column;
+.screen { position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none; flex-direction: column; overflow: hidden;
   padding: 2.5vmin 3vmin; padding: calc(2.5vmin + var(--edge) / 2) calc(3vmin + var(--edge)) calc(2.5vmin + var(--edge) + env(safe-area-inset-bottom)); }
 .screen.active { display: flex; }
 .screen.scroll.active { display: block; overflow-y: auto; -webkit-overflow-scrolling: touch; }
@@ -52,11 +52,21 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 .kidpick { margin-top: 3vmin; }
 .kidpick button { margin: 0 1vmin; padding: 1.6vmin 4vmin; border: none; border-radius: 6vmin; background: rgba(255,255,255,.7); font-size: 4.6vmin; }
 .kidpick button.on { background: #fff; box-shadow: 0 0 0 .8vmin #ffc83d; }
-.kidtabs { flex: 1; display: flex; align-items: center; overflow: hidden; padding: 1vmin; }
-.kidtab { flex: none; margin-right: 1.8vmin; padding: 1.2vmin 3vmin; border: none; border-radius: 5vmin; background: rgba(255,255,255,.5); font-size: 4.6vmin; font-weight: 800; }
+.kidtabs { flex: 1; min-width: 0; display: flex; align-items: center; overflow: hidden; padding: 1vmin; }
+.kidtab { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; white-space: nowrap; margin-right: 1.8vmin; padding: 1.2vmin 3vmin; border: none; border-radius: 5vmin; background: rgba(255,255,255,.5); font-size: 4.6vmin; font-weight: 800; }
 .kidtab.on { background: #fff; box-shadow: 0 0 0 .7vmin #ffc83d; }
-.kidtab .prog { margin-left: 1.4vmin; font-size: 3.6vmin; color: #5b6380; }
-.kidtab { padding: .8vmin 3vmin .8vmin 1.2vmin; }
+.kidtab .prog { flex: none; margin-left: 1.2vmin; font-size: 3.4vmin; color: #5b6380; }
+.kidtab { margin-right: 1.4vmin; padding: .6vmin 2.2vmin .6vmin 1vmin; font-size: 4.3vmin; }
+.kidtab .kname { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.kidtab .av { flex: none; width: 7.4vmin; height: 7.4vmin; margin-right: 1vmin; }
+/* The checklist and split screens carry more buttons, so their top row is a little more compact. */
+#main .top .iconbtn, #split .top .iconbtn { width: 8.2vmin; height: 8.2vmin; margin-left: 1.3vmin; font-size: 4.4vmin; line-height: 8.2vmin; }
+#main .top .clock, #split .top .clock { margin-left: 1.3vmin; padding: .8vmin 2.2vmin; font-size: 4.4vmin; }
+/* When the kids' names don't fit beside the buttons, the tabs move to their own row. */
+#main .top.wrap { flex-wrap: wrap; height: auto; }
+#main .top.wrap .clock { margin-left: auto; }
+#main .top.wrap .kidtabs { order: 5; flex: 1 0 100%; height: 11vmin; margin-top: 1vmin; }
+#main .top.wrap .kidtab { max-width: none !important; }
 .av { display: inline-block; width: 8.5vmin; height: 8.5vmin; margin-right: 1.2vmin; vertical-align: middle; }
 .av svg { width: 100%; height: 100%; }
 .kidpick button { padding: 1vmin 4vmin 1vmin 1.6vmin; }
@@ -140,7 +150,14 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 .strip .dot.later svg { opacity: .45; }
 .strip .dot.cur { background: #fff; box-shadow: 0 0 0 .6vmin #ffc83d; }
 .strip .dot.done { background: #dcf7e8; color: #34c77b; }
-.strip .dot.just { animation: stickerIn .8s cubic-bezier(.2,1.6,.4,1) both; }
+.strip .dot.just { animation: stickerIn .6s cubic-bezier(.2,1.6,.4,1) 1.6s both; }
+/* Split screen: the earned sticker pops up big, then flies into the kid's row of steps. */
+.bigpop { position: fixed; z-index: 35; width: 34vmin; height: 34vmin; margin: -17vmin 0 0 -17vmin; pointer-events: none;
+  -webkit-transition: -webkit-transform .6s ease-in, opacity .6s ease-in; transition: transform .6s ease-in, opacity .6s ease-in; }
+.bigpop span { display: block; font-size: 26vmin; line-height: 34vmin; text-align: center; animation: popIn .7s cubic-bezier(.2,1.6,.4,1) both;
+  -webkit-filter: drop-shadow(0 0 .6vmin #fff) drop-shadow(0 0 .6vmin #fff) drop-shadow(0 1vmin .8vmin rgba(0,0,0,.25));
+  filter: drop-shadow(0 0 .6vmin #fff) drop-shadow(0 0 .6vmin #fff) drop-shadow(0 1vmin .8vmin rgba(0,0,0,.25)); }
+@keyframes popIn { 0% { transform: scale(0) rotate(-200deg); } 70% { transform: scale(1.15) rotate(8deg); } 100% { transform: scale(1) rotate(0); } }
 .sstartwrap, .sdone { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
 .sready { margin-bottom: 3vmin; font-size: 4.6vmin; color: #4b5070; }
 .sstart { padding: 2.5vmin 7vmin; font-size: 6.4vmin; }
@@ -896,7 +913,7 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
         html += '<div class="goldbar" data-kid="' + k.id + '"><div class="fill"></div><div class="medal">' + MEDAL + '</div><div class="txt"></div></div>' +
           '<button class="tile next stile" data-act="step" data-kid="' + k.id + '" data-step="' + nx.id + '">' +
           '<div class="art">' + (ART[nx.art] || ART.star) + '</div><div class="label">' + esc(stepLabel(nx)) + '</div>' +
-          '<div class="chip" data-chip="' + k.id + '"></div></button><div class="strip">' + k.steps.map(function (s) {
+          '<div class="chip" data-chip="' + k.id + '"></div></button><div class="strip" data-kid="' + k.id + '">' + k.steps.map(function (s) {
             var dn = d.done[s.id];
             return '<span class="dot' + (dn ? ' done' : s.id === nx.id ? ' cur' : ' later') + (s.id === justId ? ' just' : '') + '">' +
               (dn ? (dn.sticker || '\u2714\uFE0E') : ART[s.art] || ART.star) + '</span>';
@@ -939,9 +956,10 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
         if (!d || !d.start) prog = '\u2013';
         else if (d.finished) prog = d.gold ? '\uD83C\uDFC5' : '\u2705';
         else prog = Object.keys(d.done).length + '/' + c.steps.length;
-        return '<button class="kidtab' + (c.id === k.id ? ' on' : '') + '" data-kid="' + c.id + '">' + avatarHtml(c) + esc(kidLabel(c)) + '<span class="prog">' + prog + '</span></button>';
+        return '<button class="kidtab' + (c.id === k.id ? ' on' : '') + '" style="max-width:calc(' + (100 / state.kids.length).toFixed(2) + '% - 1.4vmin)" data-kid="' + c.id + '">' + avatarHtml(c) + '<span class="kname">' + esc(kidLabel(c)) + '</span><span class="prog">' + prog + '</span></button>';
       }).join('');
     }
+    fitTabs();
     var n = k.steps.length, wide = window.innerWidth >= window.innerHeight;
     var cols = wide ? (n <= 4 ? 2 : n <= 6 ? 3 : 4) : (n <= 6 ? 2 : 3);
     var rows = Math.max(1, Math.ceil(n / cols));
@@ -991,6 +1009,15 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
     chip.textContent = rem > 0 ? '\u2B50 ' + fmtDur(rem) : 'Keep going!';
   }
 
+  function fitTabs() {
+    var top = document.querySelector('#main .top');
+    top.classList.remove('wrap');
+    if (state.kids.length < 2) return;
+    var names = document.querySelectorAll('#kidtabs .kname'), tight = false;
+    for (var i = 0; i < names.length; i++) if (names[i].scrollWidth > names[i].clientWidth + 1) tight = true;
+    if (tight || window.innerHeight > window.innerWidth) top.classList.add('wrap');
+  }
+
   function updateTimers() {
     $('clock').textContent = fmtClock(now());
     $('clock2').textContent = fmtClock(now());
@@ -1033,15 +1060,33 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
     var finished = !nextStep(day);
     if (finished) { day.finished = t; day.gold = t <= goldDeadline(day); }
     save();
-    var r = el.getBoundingClientRect();
+    var r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, inSplit = screen === 'split';
     refresh(s.id);
-    burst(r.left + r.width / 2, r.top + r.height / 2, earned);
+    burst(cx, cy, earned || inSplit);
+    if (inSplit) stickerPop(cx, cy, sticker || '\u2705', k.id);
     if (earned) chimeStar(); else chimeDone();
     if (finished) { setTimeout(function () { party(k); }, 800); return; }
     var nx = nextStep(day), cheer = earned ? pick(CHEERS) : pick(NICE);
     var who = k.name ? k.name + ', ' : '';
     toast(earned ? cheer + ' You got a ' + sticker + ' sticker!' : cheer + ' Next: ' + stepLabel(nx));
     say(who + (who ? cheer.charAt(0).toLowerCase() + cheer.slice(1) : cheer) + (earned ? ' You got a sticker!' : '') + ' Next, ' + stepLabel(nx).toLowerCase() + '.');
+  }
+
+  function stickerPop(x, y, txt, kidId) {
+    var p = document.createElement('div');
+    p.className = 'bigpop';
+    p.innerHTML = '<span>' + txt + '</span>';
+    p.style.left = x + 'px'; p.style.top = y + 'px';
+    document.body.appendChild(p);
+    setTimeout(function () {
+      var dot = document.querySelector('.strip[data-kid="' + kidId + '"] .dot.just'), tr = 'scale(.2)';
+      if (dot) {
+        var d = dot.getBoundingClientRect();
+        tr = 'translate(' + Math.round(d.left + d.width / 2 - x) + 'px,' + Math.round(d.top + d.height / 2 - y) + 'px) scale(.2)';
+      }
+      p.style.webkitTransform = tr; p.style.transform = tr; p.style.opacity = '.3';
+    }, 1000);
+    setTimeout(function () { if (p.parentNode) p.parentNode.removeChild(p); }, 1650);
   }
 
   function undoStep(s) {
